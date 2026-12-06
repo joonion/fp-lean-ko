@@ -6,4 +6,5 @@ _out/
 *.olean
 .DS_Store
 .lake
+/book/.verso/
 venv
