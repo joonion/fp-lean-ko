@@ -12,6 +12,12 @@
 - 원서: https://lean-lang.org/functional_programming_in_lean/
 - 원본 저장소: https://github.com/leanprover/fp-lean
 
+## 한국어 번역판
+
+- 번역자: [주니온 (@joonion)](https://github.com/joonion)
+- 번역서: https://books.joonion.com/fp-lean-ko
+- 번역본 저장소: https://github.com/joonion/fp-lean-ko
+
 ## 저작권 및 라이선스
 
 원서 초판은 Microsoft Corporation이 2023년에 [크리에이티브 커먼즈 저작자표시 4.0 국제 라이선스(CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/)로 공개했다. 이후 저자는 새 Lean 버전의 변경 사항을 반영하고 Verso를 사용하도록 원서를 개정했다. 자세한 변경 이력은 위 원본 저장소에서 확인할 수 있다.
@@ -34,9 +40,6 @@ lake exe verso-serve
 
 빌드 결과는 `book/_out/html-multi`에 생성된다. 미리보기 서버가 출력한 주소(`http://localhost:8000`)를 브라우저에서 열면 책을 읽을 수 있다.
 
-## 개발 환경 및 생성형 AI 활용
+## 번역 환경 및 생성형 AI 활용
 
-이 온라인 교재는 Lean 4와 Verso를 활용하여 제작되었다.
-한국어 번역은 ChatGPT와 Codex를 이용하여 번역하고 번역자가 감수하였다.
-
-**번역 책임자:** [주니온 (@joonion)](https://github.com/joonion)
+이 온라인 교재는 Lean 4와 Verso를 활용하여 제작되었다. 한국어 번역은 ChatGPT와 Codex를 이용하여 번역하고 번역자가 감수하였다.
