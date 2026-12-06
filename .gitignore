@@ -11,3 +11,4 @@ venv
 /book/.verso/
 AGENTS.md
 /translation/
+/.wrangler/

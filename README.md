@@ -1,24 +1,42 @@
-# Functional Programming in Lean
+# Lean 함수형 프로그래밍
 
-This repository contains the source code of the book Functional Programming in Lean by David Thrane Christiansen.
+**Functional Programming in Lean** — 한국어 번역판
 
-The original version of the book was released by Microsoft Corporation in 2023 under a Creative Commons Attribution 4.0 International License. The current version has been modified by the author from the original version to account for changes in newer versions of Lean and to use Verso; these changes are copyright 2023-2025 Lean FRO, LLC. A detailed account of the changes can be found in the book's [source code repository](https://github.com/leanprover/fp-lean/).
+이 프로젝트는 David Thrane Christiansen이 집필한 『Functional Programming in Lean』의 한국어 번역 프로젝트이다.
 
-Generally speaking, the code in this repository is not intended to work on all computers. The purpose of the repository is to produce the book's HTML for readers. In particular, it probably only works on Unix-like systems, due to the way that the built-in tests exercise the programs built in the book. Building the book requires at least a C compiler available as `cc`, with the POSIX headers, and a Unix-like shell.
+한국어를 사용하는 독자들이 Lean의 프로그래밍 기능과 함수형 프로그래밍의 개념을 체계적으로 학습할 수 있도록 원서를 한국어로 번역하고 온라인 교재로 제공하는 것을 목적으로 한다.
 
-To build the book, change to the [`book`](book/) directory and run `lake exe fp-lean`. After this, `book/_out/html-multi` contains a multi-page Web version of the book.
+## 원저작물
 
-To read the book locally, serve that directory over HTTP and open the address that the server prints:
+- 저자: David Thrane Christiansen
+- 원서: https://lean-lang.org/functional_programming_in_lean/
+- 원본 저장소: https://github.com/leanprover/fp-lean
 
-```
+## 저작권 및 라이선스
+
+원서 초판은 Microsoft Corporation이 2023년에 [크리에이티브 커먼즈 저작자표시 4.0 국제 라이선스(CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/)로 공개했다. 이후 저자는 새 Lean 버전의 변경 사항을 반영하고 Verso를 사용하도록 원서를 개정했다. 자세한 변경 이력은 위 원본 저장소에서 확인할 수 있다.
+
+> Copyright Microsoft Corporation 2023 and Lean FRO, LLC 2023–2026
+
+한국어 번역 본문도 CC BY 4.0에 따라 공개한다. 라이선스 전문은 [LICENSE-ASSETS](LICENSE-ASSETS)에서 확인할 수 있다.
+
+이 프로젝트는 독립적인 한국어 번역 프로젝트이며 Lean FRO의 공식 번역 프로젝트는 아니다.
+
+## 로컬 빌드 및 미리보기
+
+저장소 루트에서 다음 명령을 실행한다. 책의 예제 테스트용 C 코드를 컴파일할 때는 유닉스 계열의 `cc`와 POSIX 헤더가 필요하다.
+
+```sh
+cd book
+lake exe fp-lean
 lake exe verso-serve
 ```
 
-## Publishing
+빌드 결과는 `book/_out/html-multi`에 생성된다. 미리보기 서버가 출력한 주소(`http://localhost:8000`)를 브라우저에서 열면 책을 읽을 수 있다.
 
-The book is published by pushing a tag whose name starts with `release-`. CI builds the tagged commit and deploys it to the production site. Publication happens on `release-` tags alone.
+## 개발 환경 및 생성형 AI 활용
 
-Every other build gets a preview deploy instead: pushes to `master`, pull requests (including those from forks), and manual runs. The preview URL appears as a `netlify/deploy` status on the commit that was built.
+이 온라인 교재는 Lean 4와 Verso를 활용하여 제작되었다.
+한국어 번역은 ChatGPT와 Codex를 이용하여 번역하고 번역자가 감수하였다.
 
-The build runs in [`ci.yml`](.github/workflows/ci.yml) and hands the HTML to [`deploy.yml`](.github/workflows/deploy.yml) as an artifact. The credentials live in the deploy workflow, which is what lets a pull request from a fork build and preview.
-
+**번역 책임자:** [주니온 (@joonion)](https://github.com/joonion)
