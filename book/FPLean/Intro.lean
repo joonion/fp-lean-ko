@@ -272,4 +272,4 @@ tag := "license"
 
 이 책의 초판은 David Thrane Christiansen이 Microsoft Corporation과 계약을 맺고 집필했다. Microsoft Corporation의 배려로 크리에이티브 커먼즈 저작자표시 4.0 국제 라이선스로 공개할 수 있었다.
 저자는 이후 Lean 버전에서 달라진 점을 반영해 초판을 수정했다.
-자세한 변경 내역은 이 책의 [소스 코드 저장소](https://github.com/leanprover/fp-lean/)에서 확인할 수 있다.
+자세한 변경 내역은 [한국어판 소스 코드 저장소](https://github.com/joonion/fp-lean-ko/tree/korean)에서 확인할 수 있다.

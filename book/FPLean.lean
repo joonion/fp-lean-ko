@@ -32,7 +32,7 @@ def versionString : RoleExpander
 
 %%%
 tag := "Functional-Programming-in-Lean"
-authors := ["David Thrane Christiansen"]
+authors := ["원저자: David Thrane Christiansen", "번역자: 주니온"]
 %%%
 
 
