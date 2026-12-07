@@ -20,6 +20,8 @@ def config : RenderConfig where
   htmlDepth := 2
   extraFiles := [("static", "static")]
   extraCss := [
+    r#"main .titlepage .authors > .author { display: block; }
+       main .titlepage .authors > .author::after { content: none; }"#,
     "/static/theme.css",
     "/static/fonts/source-serif/source-serif-text.css",
     "/static/fonts/source-code-pro/source-code-pro.css",
@@ -28,8 +30,8 @@ def config : RenderConfig where
   ]
   extraHead := #[plausible]
   logo := some "/static/lean_logo.svg"
-  sourceLink := some "https://github.com/leanprover/fp-lean"
-  issueLink := some "https://github.com/leanprover/fp-lean/issues"
+  sourceLink := some "https://github.com/joonion/fp-lean-ko/tree/korean"
+  issueLink := some "https://github.com/joonion/fp-lean-ko/issues"
 
 /--
 A script for redirecting a page to its canonical URL.
