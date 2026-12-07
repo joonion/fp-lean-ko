@@ -10,40 +10,33 @@ open FPLean
 set_option verso.exampleProject "../examples"
 set_option verso.exampleModule "Examples.ProgramsProofs.TCO"
 
-#doc (Manual) "Proving Equivalence" =>
+#doc (Manual) "동등성 증명" =>
 %%%
 tag := "proving-tail-rec-equiv"
+file := "Proving-Equivalence"
 %%%
 
-Programs that have been rewritten to use tail recursion and an accumulator can look quite different from the original program.
-The original recursive function is often much easier to understand, but it runs the risk of exhausting the stack at run time.
-After testing both versions of the program on examples to rule out simple bugs, proofs can be used to show once and for all that the programs are equivalent.
+누산기를 사용하는 꼬리 재귀 함수로 프로그램을 다시 작성하면 코드가 원래 모습과 사뭇 달라질 수 있다. 원래의 재귀 함수는 대개 훨씬 이해하기 쉽지만 실행 중에 스택 공간이 바닥날 위험이 있다. 먼저 두 프로그램을 예제에 적용해 간단한 버그를 걸러 낸 뒤, 두 프로그램이 동등하다는 사실을 증명으로 확실히 보일 수 있다.
 
-# Proving {lit}`sum` Equal
+# 두 {lit}`sum` 함수가 같다는 증명
 %%%
 tag := "proving-sum-equal"
 %%%
 
-To prove that both versions of {lit}`sum` are equal, begin by writing the theorem statement with a stub proof:
+두 {lit}`sum` 함수가 같다는 것을 증명해 보자. 먼저 정리의 명제를 적고 증명을 위한 자리를 마련한다.
 ```anchor sumEq0
 theorem non_tail_sum_eq_tail_sum : NonTail.sum = Tail.sum := by
   skip
 ```
-As expected, Lean describes an unsolved goal:
+예상대로 Lean은 해결하지 못한 목표를 보여 준다.
 ```anchorError sumEq0
 unsolved goals
 ⊢ NonTail.sum = Tail.sum
 ```
 
-The {kw}`rfl` tactic cannot be applied here because {anchorName sumEq0}`NonTail.sum` and {anchorName sumEq0}`Tail.sum` are not definitionally equal.
-Functions can be equal in more ways than just definitional equality, however.
-It is also possible to prove that two functions are equal by proving that they produce equal outputs for the same input.
-In other words, $`f = g` can be proved by proving that $`f(x) = g(x)` for all possible inputs $`x`.
-This principle is called _function extensionality_.
-Function extensionality is exactly the reason why {anchorName sumEq0}`NonTail.sum` equals {anchorName sumEq0}`Tail.sum`: they both sum lists of numbers.
+{anchorName sumEq0}`NonTail.sum`과 {anchorName sumEq0}`Tail.sum`는 정의상 같지 않으므로 여기서 {kw}`rfl` 택틱을 적용할 수 없다. 두 함수가 정의상 같아야만 등식을 증명할 수 있는 것은 아니다. 같은 입력에서 두 함수의 출력이 같음을 보여도 두 함수가 같다는 것을 증명할 수 있다. 즉 가능한 모든 입력 $`x`에 대해 $`f(x) = g(x)`임을 보이면 $`f = g`를 증명할 수 있다. 이 원리를 _함수 외연성_(function extensionality)이라고 한다. 바로 이 원리로 {anchorName sumEq0}`NonTail.sum`과 {anchorName sumEq0}`Tail.sum`이 같다고 할 수 있다. 둘 다 수의 리스트를 받아 그 합을 구하기 때문이다.
 
-In Lean's tactic language, function extensionality is invoked using {anchorTerm sumEq1}`funext`, followed by a name to be used for the arbitrary argument.
-The arbitrary argument is added as an assumption to the context, and the goal changes to require a proof that the functions applied to this argument are equal:
+Lean의 택틱 언어에서는 {anchorTerm sumEq1}`funext` 뒤에 임의의 인수를 가리킬 이름을 적어 함수 외연성을 적용한다. 그러면 그 인수가 문맥에 가정으로 추가되고, 목표는 두 함수를 이 인수에 적용한 결과가 같음을 증명하는 것으로 바뀐다.
 ```anchor sumEq1
 theorem non_tail_sum_eq_tail_sum : NonTail.sum = Tail.sum := by
   funext xs
@@ -54,10 +47,7 @@ xs : List Nat
 ⊢ NonTail.sum xs = Tail.sum xs
 ```
 
-This goal can be proved by induction on the argument {anchorName sumEq1}`xs`.
-Both {lit}`sum` functions return {anchorTerm TailSum}`0` when applied to the empty list, which serves as a base case.
-Adding a number to the beginning of the input list causes both functions to add that number to the result, which serves as an induction step.
-Invoking the {anchorTerm sumEq2a}`induction` tactic results in two goals:
+이 목표는 인수 {anchorName sumEq1}`xs`에 대한 귀납법으로 증명할 수 있다. 두 {lit}`sum` 함수는 모두 빈 리스트에서 {anchorTerm TailSum}`0`을 반환한다. 이것이 기초 단계다. 입력 리스트의 맨 앞에 수 하나를 추가하면 두 함수 모두 그 수를 결과에 더한다. 이것이 귀납 단계다. {anchorTerm sumEq2a}`induction` 택틱을 실행하면 두 목표가 생긴다.
 ```anchor sumEq2a
 theorem non_tail_sum_eq_tail_sum : NonTail.sum = Tail.sum := by
   funext xs
@@ -79,7 +69,7 @@ ih : NonTail.sum ys = Tail.sum ys
 ⊢ NonTail.sum (y :: ys) = Tail.sum (y :: ys)
 ```
 
-The base case for {anchorName sumEq3}`nil` can be solved using {anchorTerm sumEq3}`rfl`, because both functions return {anchorTerm TailSum}`0` when passed the empty list:
+{anchorName sumEq3}`nil`에 해당하는 기초 단계는 {anchorTerm sumEq3}`rfl`로 해결할 수 있다. 두 함수 모두 빈 리스트를 받으면 {anchorTerm TailSum}`0`을 반환하기 때문이다.
 ```anchor sumEq3
 theorem non_tail_sum_eq_tail_sum : NonTail.sum = Tail.sum := by
   funext xs
@@ -88,7 +78,7 @@ theorem non_tail_sum_eq_tail_sum : NonTail.sum = Tail.sum := by
   | cons y ys ih => skip
 ```
 
-The first step in solving the induction step is to simplify the goal, asking {anchorTerm sumEq4}`simp` to unfold {anchorName sumEq4}`NonTail.sum` and {anchorName sumEq4}`Tail.sum`:
+귀납 단계에서는 먼저 {anchorTerm sumEq4}`simp`에 {anchorName sumEq4}`NonTail.sum`과 {anchorName sumEq4}`Tail.sum`의 정의를 펼치도록 지정해 목표를 단순화한다.
 ```anchor sumEq4
 theorem non_tail_sum_eq_tail_sum : NonTail.sum = Tail.sum := by
   funext xs
@@ -105,7 +95,7 @@ ys : List Nat
 ih : NonTail.sum ys = Tail.sum ys
 ⊢ y + NonTail.sum ys = Tail.sumHelper 0 (y :: ys)
 ```
-Unfolding {anchorName sumEq5}`Tail.sum` revealed that it immediately delegates to {anchorName sumEq5}`Tail.sumHelper`, which should also be simplified:
+{anchorName sumEq5}`Tail.sum`의 정의를 펼쳐 보니 곧바로 {anchorName sumEq5}`Tail.sumHelper`를 호출한다. 이 함수의 정의도 펼쳐 단순화하자.
 ```anchor sumEq5
 theorem non_tail_sum_eq_tail_sum : NonTail.sum = Tail.sum := by
   funext xs
@@ -114,7 +104,7 @@ theorem non_tail_sum_eq_tail_sum : NonTail.sum = Tail.sum := by
   | cons y ys ih =>
     simp [NonTail.sum, Tail.sum, Tail.sumHelper]
 ```
-In the resulting goal, {anchorName TailSum}`sumHelper` has taken a step of computation and added {anchorName sumEq5}`y` to the accumulator:
+그 결과로 나온 목표에서는 {anchorName TailSum}`sumHelper`가 계산을 한 단계 진행해 누산기에 {anchorName sumEq5}`y`를 더했다.
 ```anchorError sumEq5
 unsolved goals
 case cons
@@ -123,7 +113,7 @@ ys : List Nat
 ih : NonTail.sum ys = Tail.sum ys
 ⊢ y + NonTail.sum ys = Tail.sumHelper y ys
 ```
-Rewriting with the induction hypothesis removes all mentions of {anchorName sumEq6}`NonTail.sum` from the goal:
+귀납 가정으로 치환하면 목표에서 {anchorName sumEq6}`NonTail.sum`이 모두 사라진다.
 ```anchor sumEq6
 theorem non_tail_sum_eq_tail_sum : NonTail.sum = Tail.sum := by
   funext xs
@@ -141,8 +131,7 @@ ys : List Nat
 ih : NonTail.sum ys = Tail.sum ys
 ⊢ y + Tail.sum ys = Tail.sumHelper y ys
 ```
-This new goal states that adding some number to the sum of a list is the same as using that number as the initial accumulator in {anchorName TailSum}`sumHelper`.
-For the sake of clarity, this new goal can be proved as a separate theorem:
+새 목표는 리스트의 합에 어떤 수를 더한 값이 그 수를 {anchorName TailSum}`sumHelper`의 초기 누산기로 사용한 결과와 같다는 명제다. 더 명확하게 살펴보기 위해 이 목표를 별도의 정리로 증명하자.
 ```anchor sumEqHelperBad0
 theorem helper_add_sum_accum (xs : List Nat) (n : Nat) :
     n + Tail.sum xs = Tail.sumHelper n xs := by
@@ -154,7 +143,7 @@ xs : List Nat
 n : Nat
 ⊢ n + Tail.sum xs = Tail.sumHelper n xs
 ```
-Once again, this is a proof by induction where the base case uses {anchorTerm sumEqHelperBad1}`rfl`:
+이번에도 귀납법으로 증명하고 기초 단계는 {anchorTerm sumEqHelperBad1}`rfl`로 해결한다.
 ```anchor sumEqHelperBad1
 theorem helper_add_sum_accum (xs : List Nat) (n : Nat) :
     n + Tail.sum xs = Tail.sumHelper n xs := by
@@ -170,8 +159,7 @@ ys : List Nat
 ih : n + Tail.sum ys = Tail.sumHelper n ys
 ⊢ n + Tail.sum (y :: ys) = Tail.sumHelper n (y :: ys)
 ```
-Because this is an inductive step, the goal should be simplified until it matches the induction hypothesis {anchorName sumEqHelperBad2}`ih`.
-Simplifying, using the definitions of {anchorName sumEqHelperBad2}`Tail.sum` and {anchorName sumEqHelperBad2}`Tail.sumHelper`, results in the following:
+귀납 단계이므로 목표를 귀납 가정 {anchorName sumEqHelperBad2}`ih`와 일치할 때까지 단순화해 보자. {anchorName sumEqHelperBad2}`Tail.sum`과 {anchorName sumEqHelperBad2}`Tail.sumHelper`의 정의로 단순화하면 다음과 같다.
 ```anchor sumEqHelperBad2
 theorem helper_add_sum_accum (xs : List Nat) (n : Nat) :
     n + Tail.sum xs = Tail.sumHelper n xs := by
@@ -188,35 +176,28 @@ ys : List Nat
 ih : n + Tail.sum ys = Tail.sumHelper n ys
 ⊢ n + Tail.sumHelper y ys = Tail.sumHelper (y + n) ys
 ```
-Ideally, the induction hypothesis could be used to replace {lit}`Tail.sumHelper (y + n) ys`, but they don't match.
-The induction hypothesis can be used for {lit}`Tail.sumHelper n ys`, not {lit}`Tail.sumHelper (y + n) ys`.
-In other words, this proof is stuck.
+여기서는 귀납 가정으로 {lit}`Tail.sumHelper (y + n) ys`를 치환하고 싶지만 식이 일치하지 않는다. 귀납 가정은 {lit}`Tail.sumHelper n ys`에 쓸 수 있는데, 목표에 나타나는 식은 {lit}`Tail.sumHelper (y + n) ys`다.
 
-# A Second Attempt
+# 두 번째 시도
 %%%
 tag := "proving-sum-equal-again"
 %%%
 
-Rather than attempting to muddle through the proof, it's time to take a step back and think.
-Why is it that the tail-recursive version of the function is equal to the non-tail-recursive version?
-Fundamentally speaking, at each entry in the list, the accumulator grows by the same amount as would be added to the result of the recursion.
-This insight can be used to write an elegant proof.
-Crucially, the proof by induction must be set up such that the induction hypothesis can be applied to _any_ accumulator value.
+무작정 증명을 이어 가기 전에 한 걸음 물러서서 생각해 보자. 꼬리 재귀를 사용하는 함수와 사용하지 않는 함수가 같은 이유는 무엇일까? 리스트의 각 원소를 처리할 때 누산기가 늘어나는 양은 원래 함수가 재귀 호출의 결과에 더하는 양과 같다. 이 점에 착안하면 증명이 간결해진다. 중요한 것은 누산기의 값이 _무엇이든_ 귀납 가정을 적용할 수 있게 귀납 증명을 구성하는 것이다.
 
-Discarding the prior attempt, the insight can be encoded as the following statement:
+앞의 시도는 접어 두고, 방금 관찰한 관계를 명제로 표현해 보자.
 ```anchor nonTailEqHelper0
 theorem non_tail_sum_eq_helper_accum (xs : List Nat) :
     (n : Nat) → n + NonTail.sum xs = Tail.sumHelper n xs := by
   skip
 ```
-In this statement, it's very important that {anchorName nonTailEqHelper0}`n` is part of the type that's after the colon.
-The resulting goal begins with {lit}`∀ (n : Nat)`, which is short for “For all {lit}`n`”:
+여기서 중요한 점은 {anchorName nonTailEqHelper0}`n`을 콜론 뒤의 타입에 넣었다는 것이다. 그러면 목표가 ‘모든 {lit}`n`에 대해’라는 뜻의 {lit}`∀ (n : Nat)`로 시작한다.
 ```anchorError nonTailEqHelper0
 unsolved goals
 xs : List Nat
 ⊢ ∀ (n : Nat), n + NonTail.sum xs = Tail.sumHelper n xs
 ```
-Using the induction tactic results in goals that include this “for all” statement:
+이 상태에서 귀납법 택틱을 적용하면 각 목표에도 ‘모든’이라는 조건이 들어간다.
 ```anchor nonTailEqHelper1a
 theorem non_tail_sum_eq_helper_accum (xs : List Nat) :
     (n : Nat) → n + NonTail.sum xs = Tail.sumHelper n xs := by
@@ -224,13 +205,13 @@ theorem non_tail_sum_eq_helper_accum (xs : List Nat) :
   | nil => skip
   | cons y ys ih => skip
 ```
-In the {anchorName nonTailEqHelper1a}`nil` case, the goal is:
+{anchorName nonTailEqHelper1a}`nil`의 목표는 다음과 같다.
 ```anchorError nonTailEqHelper1a
 unsolved goals
 case nil
 ⊢ ∀ (n : Nat), n + NonTail.sum [] = Tail.sumHelper n []
 ```
-For the induction step for {anchorName nonTailEqHelper1a}`cons`, both the induction hypothesis and the specific goal contain the “for all {lit}`n`”:
+{anchorName nonTailEqHelper1a}`cons`의 귀납 단계에서는 귀납 가정과 증명할 목표 양쪽에 ‘모든 {lit}`n`에 대해’가 들어 있다.
 ```anchorError nonTailEqHelper1b
 unsolved goals
 case cons
@@ -239,16 +220,11 @@ ys : List Nat
 ih : ∀ (n : Nat), n + NonTail.sum ys = Tail.sumHelper n ys
 ⊢ ∀ (n : Nat), n + NonTail.sum (y :: ys) = Tail.sumHelper n (y :: ys)
 ```
-In other words, the goal has become more challenging to prove, but the induction hypothesis is correspondingly more useful.
+증명해야 할 명제가 강해진 만큼 귀납 가정도 더 널리 쓸 수 있게 되었다.
 
-A mathematical proof for a statement that beings with “for all $`x`” should assume some arbitrary $`x`, and prove the statement.
-“Arbitrary” means that no additional properties of $`x` are assumed, so the resulting statement will work for _any_ $`x`.
-In Lean, a “for all” statement is a dependent function: no matter which specific value it is applied to, it will return evidence of the proposition.
-Similarly, the process of picking an arbitrary $`x` is the same as using {lit}`fun x => ...`.
-In the tactic language, this process of selecting an arbitrary $`x` is performed using the {kw}`intro` tactic, which produces the function behind the scenes when the tactic script has completed.
-The {kw}`intro` tactic should be provided with the name to be used for this arbitrary value.
+‘모든 $`x`에 대해’로 시작하는 명제를 수학적으로 증명하려면 먼저 임의의 $`x`를 하나 택하고 명제를 증명한다. 여기서 ‘임의’라는 말은 $`x`에 관해 어떤 성질도 더 가정하지 않는다는 뜻이다. 그러므로 증명한 명제는 _어느_ $`x`에나 성립한다. Lean에서 ‘모든’으로 시작하는 명제는 의존 함수 타입이다. 그 타입을 갖는 함수에 어떤 값을 적용하든 해당 명제의 증거가 나온다. 이때 임의의 $`x`를 고르는 일은 {lit}`fun x => ...`로 함수를 작성하는 것에 해당한다. 택틱 언어에서 임의의 $`x`를 도입할 때는 {kw}`intro`를 쓴다. 택틱 스크립트가 끝나면 내부적으로 함수가 만들어진다. {kw}`intro`에는 이 임의의 값을 부를 이름을 적는다.
 
-Using the {kw}`intro` tactic in the {anchorName nonTailEqHelper2}`nil` case removes the {lit}`∀ (n : Nat),` from the goal, and adds an assumption {lit}`n : Nat`:
+{anchorName nonTailEqHelper2}`nil`의 경우에 {kw}`intro` 택틱을 쓰면 목표에서 {lit}`∀ (n : Nat),`가 사라지고 가정 {lit}`n : Nat`이 추가된다.
 ```anchor nonTailEqHelper2
 theorem non_tail_sum_eq_helper_accum (xs : List Nat) :
     (n : Nat) → n + NonTail.sum xs = Tail.sumHelper n xs := by
@@ -262,7 +238,7 @@ case nil
 n : Nat
 ⊢ n + NonTail.sum [] = Tail.sumHelper n []
 ```
-Both sides of this propositional equality are definitionally equal to {anchorName nonTailEqHelper3}`n`, so {anchorTerm nonTailEqHelper3}`rfl` suffices:
+이 명제적 등식의 양변은 모두 정의상 {anchorName nonTailEqHelper3}`n`과 같으므로 {anchorTerm nonTailEqHelper3}`rfl`로 충분하다.
 ```anchor nonTailEqHelper3
 theorem non_tail_sum_eq_helper_accum (xs : List Nat) :
     (n : Nat) → n + NonTail.sum xs = Tail.sumHelper n xs := by
@@ -272,7 +248,7 @@ theorem non_tail_sum_eq_helper_accum (xs : List Nat) :
     rfl
   | cons y ys ih => skip
 ```
-The {anchorName nonTailEqHelper3}`cons` goal also contains a “for all”:
+{anchorName nonTailEqHelper3}`cons`의 목표에도 ‘모든’이 들어 있다.
 ```anchorError nonTailEqHelper3
 unsolved goals
 case cons
@@ -281,7 +257,7 @@ ys : List Nat
 ih : ∀ (n : Nat), n + NonTail.sum ys = Tail.sumHelper n ys
 ⊢ ∀ (n : Nat), n + NonTail.sum (y :: ys) = Tail.sumHelper n (y :: ys)
 ```
-This suggests the use of {kw}`intro`.
+따라서 여기서도 {kw}`intro`를 쓸 수 있다.
 ```anchor nonTailEqHelper4
 theorem non_tail_sum_eq_helper_accum (xs : List Nat) :
     (n : Nat) → n + NonTail.sum xs = Tail.sumHelper n xs := by
@@ -301,8 +277,7 @@ ih : ∀ (n : Nat), n + NonTail.sum ys = Tail.sumHelper n ys
 n : Nat
 ⊢ n + NonTail.sum (y :: ys) = Tail.sumHelper n (y :: ys)
 ```
-The proof goal now contains both {anchorName nonTailEqHelper5}`NonTail.sum` and {anchorName nonTailEqHelper5}`Tail.sumHelper` applied to {lit}`y :: ys`.
-The simplifier can make the next step more clear:
+이제 목표에는 {anchorName nonTailEqHelper5}`NonTail.sum`과 {anchorName nonTailEqHelper5}`Tail.sumHelper`를 각각 {lit}`y :: ys`에 적용한 식이 있다. 다음 단계가 잘 드러나도록 단순화하자.
 ```anchor nonTailEqHelper5
 theorem non_tail_sum_eq_helper_accum (xs : List Nat) :
     (n : Nat) → n + NonTail.sum xs = Tail.sumHelper n xs := by
@@ -323,18 +298,13 @@ ih : ∀ (n : Nat), n + NonTail.sum ys = Tail.sumHelper n ys
 n : Nat
 ⊢ n + (y + NonTail.sum ys) = Tail.sumHelper (y + n) ys
 ```
-This goal is very close to matching the induction hypothesis.
-There are two ways in which it does not match:
- * The left-hand side of the equation is {lit}`n + (y + NonTail.sum ys)`, but the induction hypothesis needs the left-hand side to be a number added to {lit}`NonTail.sum ys`.
-   In other words, this goal should be rewritten to {lit}`(n + y) + NonTail.sum ys`, which is valid because addition of natural numbers is associative.
- * When the left side has been rewritten to {lit}`(y + n) + NonTail.sum ys`, the accumulator argument on the right side should be {lit}`n + y` rather than {lit}`y + n` in order to match.
-   This rewrite is valid because addition is also commutative.
+이 목표는 귀납 가정과 거의 일치한다. 두 군데만 고치면 된다.
+ * 등식의 좌변은 {lit}`n + (y + NonTail.sum ys)`인데, 귀납 가정을 쓰려면 어떤 수에 {lit}`NonTail.sum ys`를 더한 꼴이어야 한다. 즉 좌변을 {lit}`(n + y) + NonTail.sum ys`로 바꾸어야 한다. 자연수 덧셈의 결합 법칙에 따라 이렇게 바꿀 수 있다.
+ * 원문에서는 좌변을 {lit}`(y + n) + NonTail.sum ys`로 바꾼 뒤 양변이 귀납 가정과 일치하려면 우변의 누산기 인수를 {lit}`y + n`에서 {lit}`n + y`로 바꾸어야 한다고 설명한다. 이 치환에는 덧셈의 교환 법칙을 쓴다.
 
-The associativity and commutativity of addition have already been proved in Lean's standard library.
-The proof of associativity is named {anchorTerm NatAddAssoc}`Nat.add_assoc`, and its type is {anchorTerm NatAddAssoc}`(n m k : Nat) → (n + m) + k = n + (m + k)`, while the proof of commutativity is called {anchorTerm NatAddComm}`Nat.add_comm` and has type {anchorTerm NatAddComm}`(n m : Nat) → n + m = m + n`.
-Normally, the {kw}`rw` tactic is provided with an expression whose type is an equality.
-However, if the argument is instead a dependent function whose return type is an equality, it attempts to find arguments to the function that would allow the equality to match something in the goal.
-There is only one opportunity to apply associativity, though the direction of the rewrite must be reversed because the right side of the equality in {anchorTerm NatAddAssoc}`(n + m) + k = n + (m + k)` is the one that matches the proof goal:
+역자주: 바로 앞 항목과 아래의 실제 증명에서 결합 법칙을 적용한 뒤 좌변의 첫 두 항은 누산기 값, 리스트의 머리 순서다. 따라서 우변의 누산기도 그 순서로 바꾼다.
+
+Lean 표준 라이브러리에는 덧셈의 결합 법칙과 교환 법칙이 이미 증명되어 있다. 결합 법칙의 증명 {anchorTerm NatAddAssoc}`Nat.add_assoc`의 타입은 {anchorTerm NatAddAssoc}`(n m k : Nat) → (n + m) + k = n + (m + k)`이고, 교환 법칙의 증명 {anchorTerm NatAddComm}`Nat.add_comm`의 타입은 {anchorTerm NatAddComm}`(n m : Nat) → n + m = m + n`이다. 보통 {kw}`rw` 택틱에는 타입이 등식인 식을 전달한다. 하지만 반환 타입이 등식인 의존 함수를 전달하면 목표의 일부와 그 등식이 일치하도록 함수의 인수를 찾아 준다. 여기서 결합 법칙을 적용할 곳은 한 군데뿐이다. 다만 목표와 일치하는 것은 {anchorTerm NatAddAssoc}`(n + m) + k = n + (m + k)`의 우변이므로 치환 방향을 뒤집어야 한다.
 ```anchor nonTailEqHelper6
 theorem non_tail_sum_eq_helper_accum (xs : List Nat) :
     (n : Nat) → n + NonTail.sum xs = Tail.sumHelper n xs := by
@@ -356,8 +326,7 @@ ih : ∀ (n : Nat), n + NonTail.sum ys = Tail.sumHelper n ys
 n : Nat
 ⊢ n + y + NonTail.sum ys = Tail.sumHelper (y + n) ys
 ```
-Rewriting directly with {anchorTerm nonTailEqHelper7}`rw [Nat.add_comm]`, however, leads to the wrong result.
-The {kw}`rw` tactic guesses the wrong location for the rewrite, leading to an unintended goal:
+하지만 곧바로 {anchorTerm nonTailEqHelper7}`rw [Nat.add_comm]`을 쓰면 원하는 결과를 얻지 못한다. {kw}`rw`가 다른 위치를 선택해서 다음과 같은 목표가 생긴다.
 ```anchor nonTailEqHelper7
 theorem non_tail_sum_eq_helper_accum (xs : List Nat) :
     (n : Nat) → n + NonTail.sum xs = Tail.sumHelper n xs := by
@@ -380,7 +349,7 @@ ih : ∀ (n : Nat), n + NonTail.sum ys = Tail.sumHelper n ys
 n : Nat
 ⊢ NonTail.sum ys + (n + y) = Tail.sumHelper (y + n) ys
 ```
-This can be fixed by explicitly providing {anchorName nonTailEqHelper8}`y` and {anchorName nonTailEqHelper8}`n` as arguments to {anchorName nonTailEqHelper8}`Nat.add_comm`:
+{anchorName nonTailEqHelper8}`Nat.add_comm`의 인수로 {anchorName nonTailEqHelper8}`y`와 {anchorName nonTailEqHelper8}`n`을 직접 지정하면 해결된다.
 ```anchor nonTailEqHelper8
 theorem non_tail_sum_eq_helper_accum (xs : List Nat) :
     (n : Nat) → n + NonTail.sum xs = Tail.sumHelper n xs := by
@@ -403,10 +372,7 @@ ih : ∀ (n : Nat), n + NonTail.sum ys = Tail.sumHelper n ys
 n : Nat
 ⊢ n + y + NonTail.sum ys = Tail.sumHelper (n + y) ys
 ```
-The goal now matches the induction hypothesis.
-In particular, the induction hypothesis's type is a dependent function type.
-Applying {anchorName nonTailEqHelperDone}`ih` to {anchorTerm nonTailEqHelperDone}`n + y` results in exactly the desired type.
-The {kw}`exact` tactic completes a proof goal if its argument has exactly the desired type:
+이제 목표가 귀납 가정과 일치한다. 정확히 말하면 귀납 가정의 타입은 의존 함수 타입이고, {anchorName nonTailEqHelperDone}`ih`에 {anchorTerm nonTailEqHelperDone}`n + y`를 적용한 결과가 바로 원하는 타입이다. {kw}`exact` 택틱은 인수의 타입이 목표와 정확히 일치하면 증명을 마무리한다.
 
 ```anchor nonTailEqHelperDone
 theorem non_tail_sum_eq_helper_accum (xs : List Nat) :
@@ -421,8 +387,7 @@ theorem non_tail_sum_eq_helper_accum (xs : List Nat) :
     exact ih (n + y)
 ```
 
-The actual proof requires only a little additional work to get the goal to match the helper's type.
-The first step is still to invoke function extensionality:
+원래 증명으로 돌아가 보자. 목표를 보조 정리의 타입에 맞추는 일만 조금 더 하면 된다. 첫 단계는 이번에도 함수 외연성을 적용하는 것이다.
 ```anchor nonTailEqReal0
 theorem non_tail_sum_eq_tail_sum : NonTail.sum = Tail.sum := by
   funext xs
@@ -432,7 +397,7 @@ unsolved goals
 xs : List Nat
 ⊢ NonTail.sum xs = Tail.sum xs
 ```
-The next step is unfold {anchorName nonTailEqReal1}`Tail.sum`, exposing {anchorName TailSum}`Tail.sumHelper`:
+이어서 {anchorName nonTailEqReal1}`Tail.sum`의 정의를 펼치면 {anchorName TailSum}`Tail.sumHelper`가 드러난다.
 ```anchor nonTailEqReal1
 theorem non_tail_sum_eq_tail_sum : NonTail.sum = Tail.sum := by
   funext xs
@@ -443,11 +408,7 @@ unsolved goals
 xs : List Nat
 ⊢ NonTail.sum xs = Tail.sumHelper 0 xs
 ```
-Having done this, the types almost match.
-However, the helper has an additional addend on the left side.
-In other words, the proof goal is {lit}`NonTail.sum xs = Tail.sumHelper 0 xs`, but applying {anchorName nonTailEqHelper0}`non_tail_sum_eq_helper_accum` to {anchorName nonTailEqReal2}`xs` and {anchorTerm NatZeroAdd}`0` yields the type {lit}`0 + NonTail.sum xs = Tail.sumHelper 0 xs`.
-Another standard library proof, {anchorTerm NatZeroAdd}`Nat.zero_add`, has type {anchorTerm NatZeroAdd}`(n : Nat) → 0 + n = n`.
-Applying this function to {anchorTerm nonTailEqReal2}`NonTail.sum xs` results in an expression with type {anchorTerm NatZeroAddApplied}`0 + NonTail.sum xs = NonTail.sum xs`, so rewriting from right to left results in the desired goal:
+이제 타입이 거의 일치하지만 보조 정리의 좌변에는 덧셈 항이 하나 더 있다. 목표는 {lit}`NonTail.sum xs = Tail.sumHelper 0 xs`인 반면, {anchorName nonTailEqHelper0}`non_tail_sum_eq_helper_accum`에 {anchorName nonTailEqReal2}`xs`와 {anchorTerm NatZeroAdd}`0`을 적용하면 {lit}`0 + NonTail.sum xs = Tail.sumHelper 0 xs`라는 타입이 나온다. 표준 라이브러리에 있는 또 하나의 증명 {anchorTerm NatZeroAdd}`Nat.zero_add`의 타입은 {anchorTerm NatZeroAdd}`(n : Nat) → 0 + n = n`이다. 이 함수를 {anchorTerm nonTailEqReal2}`NonTail.sum xs`에 적용하면 타입이 {anchorTerm NatZeroAddApplied}`0 + NonTail.sum xs = NonTail.sum xs`인 식을 얻는다. 따라서 오른쪽에서 왼쪽으로 치환하면 원하는 목표가 된다.
 ```anchor nonTailEqReal2
 theorem non_tail_sum_eq_tail_sum : NonTail.sum = Tail.sum := by
   funext xs
@@ -459,7 +420,7 @@ unsolved goals
 xs : List Nat
 ⊢ 0 + NonTail.sum xs = Tail.sumHelper 0 xs
 ```
-Finally, the helper can be used to complete the proof:
+마지막으로 보조 정리를 적용해 증명을 마무리한다.
 
 ```anchor nonTailEqRealDone
 theorem non_tail_sum_eq_tail_sum : NonTail.sum = Tail.sum := by
@@ -469,30 +430,19 @@ theorem non_tail_sum_eq_tail_sum : NonTail.sum = Tail.sum := by
   exact non_tail_sum_eq_helper_accum xs 0
 ```
 
-This proof demonstrates a general pattern that can be used when proving that an accumulator-passing tail-recursive function is equal to the non-tail-recursive version.
-The first step is to discover the relationship between the starting accumulator argument and the final result.
-For instance, beginning {anchorName TailSum}`Tail.sumHelper` with an accumulator of {anchorName accum_stmt}`n` results in the final sum being added to {anchorName accum_stmt}`n`, and beginning {anchorName accum_stmt}`Tail.reverseHelper` with an accumulator of {anchorName accum_stmt}`ys` results in the final reversed list being prepended to {anchorName accum_stmt}`ys`.
-The second step is to write down this relationship as a theorem statement and prove it by induction.
-While the accumulator is always initialized with some neutral value in practice, such as {anchorTerm TailSum}`0` or {anchorTerm accum_stmt}`[]`, this more general statement that allows the starting accumulator to be any value is what's needed to get a strong enough induction hypothesis.
-Finally, using this helper theorem with the actual initial accumulator value results in the desired proof.
-For example, in {anchorName nonTailEqRealDone}`non_tail_sum_eq_tail_sum`, the accumulator is specified to be {anchorTerm TailSum}`0`.
-This may require rewriting the goal to make the neutral initial accumulator values occur in the right place.
+이 증명은 누산기를 전달하는 꼬리 재귀 함수가 원래의 재귀 함수와 같다는 사실을 증명하는 일반적인 방법을 보여 준다. 먼저 누산기의 초깃값과 최종 결과의 관계를 찾는다. 예를 들어 {anchorName TailSum}`Tail.sumHelper`의 누산기를 {anchorName accum_stmt}`n`으로 시작하면 리스트의 합을 {anchorName accum_stmt}`n`에 더한 값이 나온다. {anchorName accum_stmt}`Tail.reverseHelper`의 누산기를 {anchorName accum_stmt}`ys`로 시작하면 입력 리스트를 뒤집어 {anchorName accum_stmt}`ys` 앞에 붙인 리스트가 나온다. 다음으로 이 관계를 정리로 서술하고 귀납법으로 증명한다. 실제로 누산기는 {anchorTerm TailSum}`0`이나 {anchorTerm accum_stmt}`[]`처럼 연산 결과에 영향을 주지 않는 값으로 초기화하지만, 충분히 강한 귀납 가정을 얻으려면 임의의 초깃값을 허용하는 일반화된 명제가 필요하다. 마지막으로 이 보조 정리에 실제 누산기의 초깃값을 대입해 원하는 증명을 얻는다. 예를 들어 {anchorName nonTailEqRealDone}`non_tail_sum_eq_tail_sum`에서는 누산기의 값으로 {anchorTerm TailSum}`0`을 지정한다. 이때 초깃값이 알맞은 자리에 나타나도록 목표를 치환해야 할 수도 있다.
 
-# Functional Induction
+# 함수적 귀납법
 %%%
 tag := "fun-induction"
 %%%
 
-The proof of {anchorName nonTailEqRealDone}`non_tail_sum_eq_helper_accum` follows the implementation of {anchorName TailSum}`Tail.sumHelper` closely.
-There is not, however, a perfect match between the implementation and the structure expected by mathematical induction, which makes it necessary to manage the assumption {anchorName nonTailEqHelperDone}`n` carefully.
-This is a small amount of work in the case of {anchorName nonTailEqHelperDone}`non_tail_sum_eq_helper_accum`, but proofs about functions whose definitions are further from the structure expected by {tactic}`induction` require more bookkeeping.
+{anchorName nonTailEqRealDone}`non_tail_sum_eq_helper_accum`의 증명은 {anchorName TailSum}`Tail.sumHelper`의 구현을 충실히 따라간다. 하지만 구현과 수학적 귀납법이 요구하는 구조가 정확히 들어맞지는 않아 가정 {anchorName nonTailEqHelperDone}`n`을 주의해서 다루어야 했다. {anchorName nonTailEqHelperDone}`non_tail_sum_eq_helper_accum`에서는 그리 번거롭지 않았지만, 함수 정의가 {tactic}`induction`에서 기대하는 구조와 크게 다르면 챙겨야 할 세부 사항도 늘어난다.
 
-In addition to proving theorems about recursive functions by induction on one of the arguments, Lean supports proofs by induction on the recursive call structure of functions.
-This {deftech}_functional induction_ results in a base case for each branch of the function's control flow that does not include a recursive call, and inductive steps for each branch that does.
-A proof by functional induction should demonstrate that the theorem holds for the non-recursive branches, and that if the theorem holds for the result of each recursive call, then it also holds for the result of the recursive branch.
+Lean에서는 재귀 함수의 인수 하나에 대해 귀납법을 적용할 수도 있고, 함수가 실제로 재귀 호출을 수행하는 구조를 따라 귀납법을 적용할 수도 있다. 후자를 {termAnchor "--tech-term-functional-induction"}[]{deftech (key := "functional induction")}[_함수적 귀납법_](functional induction)이라고 한다. 함수의 실행 경로 가운데 재귀 호출이 없는 분기마다 기초 단계가 하나씩 생기고, 재귀 호출이 있는 분기마다 귀납 단계가 생긴다. 재귀 호출이 없는 분기에서는 정리가 성립함을 보인다. 재귀 분기에서는 각각의 재귀 호출 결과에 대해 정리가 성립한다고 가정하고 그 분기 전체의 결과에 대해서도 성립함을 보인다.
 
 :::paragraph
-Using functional induction simplifies {anchorName nonTailEqHelperFunInd1}`non_tail_sum_eq_helper_accum`:
+함수적 귀납법을 쓰면 {anchorName nonTailEqHelperFunInd1}`non_tail_sum_eq_helper_accum`의 증명이 간단해진다.
 ```anchor nonTailEqHelperFunInd1
 theorem non_tail_sum_eq_helper_accum (xs : List Nat) (n : Nat) :
     n + NonTail.sum xs = Tail.sumHelper n xs := by
@@ -500,20 +450,20 @@ theorem non_tail_sum_eq_helper_accum (xs : List Nat) (n : Nat) :
   | case1 n => skip
   | case2 n y ys ih => skip
 ```
-Each branch of the proof matches the corresponding branch of {anchorName TailSum}`Tail.sumHelper`:
+증명의 각 분기는 {anchorName TailSum}`Tail.sumHelper`의 해당 분기와 일치한다.
 ```anchorTerm TailSum
 def Tail.sumHelper (soFar : Nat) : List Nat → Nat
   | [] => soFar
   | x :: xs => sumHelper (x + soFar) xs
 ```
-In the first, {anchorTerm nonTailEqHelperFunInd1}`case1`, the right side of the equality is the accumulator value, called {anchorName nonTailEqHelperFunInd1}`n` in the proof:
+첫 번째 분기 {anchorTerm nonTailEqHelperFunInd1}`case1`에서 등식의 우변은 누산기의 값이다. 증명에서는 이 값을 {anchorName nonTailEqHelperFunInd1}`n`이라고 부른다.
 ```anchorError nonTailEqHelperFunInd1
 unsolved goals
 case case1
 n : Nat
 ⊢ n + NonTail.sum [] = n
 ```
-In the second, {anchorTerm nonTailEqHelperFunInd1}`case2`, the right side of the equality is the next step in the tail-recursive loop:
+두 번째 분기 {anchorTerm nonTailEqHelperFunInd1}`case2`에서 등식의 우변은 꼬리 재귀 반복의 다음 단계다.
 ```anchorError nonTailEqHelperFunInd1
 unsolved goals
 case case2
@@ -525,9 +475,7 @@ ih : y + n + NonTail.sum ys = Tail.sumHelper (y + n) ys
 :::
 
 :::paragraph
-The resulting proof can be simpler.
-The fundamentals of the argument, including the properties of addition that are used, are the same; however, the bookkeeping has been removed.
-It is no longer necessary to manually juggle the accumulator value, and the induction hypothesis can be used directly instead of requiring instantiation:
+이제 증명을 더 간단하게 쓸 수 있다. 어떤 덧셈의 성질을 쓰는지를 비롯해 논증의 핵심은 같지만, 누산기의 값을 일일이 맞춰 줄 필요가 없어졌다. 귀납 가정에도 따로 인수를 대입할 필요 없이 그대로 적용하면 된다.
 ```anchor nonTailEqHelperFunInd2
 theorem non_tail_sum_eq_helper_accum (xs : List Nat) (n : Nat) :
     n + NonTail.sum xs = Tail.sumHelper n xs := by
@@ -542,55 +490,44 @@ theorem non_tail_sum_eq_helper_accum (xs : List Nat) (n : Nat) :
 :::
 
 :::paragraph
-The {tactic}`grind` tactic is very well suited to this kind of goal.
-Unlike {tactic}`simp` and {tactic}`rw`, it is not directional; internally, it accumulates a collection of facts until it either proves the goal completely or fails to do so.
-It is preconfigured to use basic facts about arithmetic, such as the associativity and commutativity of addition, and it automatically uses local assumptions such as the induction hypothesis.
-Using {tactic}`grind`, this proof becomes short and to-the-point:
+{tactic}`grind` 택틱은 이런 목표를 해결하기에 알맞다. {tactic}`simp`나 {tactic}`rw`와 달리 정해진 방향으로 치환하지 않는다. 내부에서 사실들을 모아 가며 목표를 완전히 증명하거나 더 진행할 수 없을 때까지 추론한다. 덧셈의 결합 법칙과 교환 법칙 같은 기본적인 산술 성질을 사용하도록 미리 설정되어 있고, 귀납 가정 같은 지역 가정도 자동으로 사용한다. {tactic}`grind`를 쓰면 증명이 짧아지고 요점도 선명해진다.
 ```anchor nonTailEqHelperFunInd3
 theorem non_tail_sum_eq_helper_accum (xs : List Nat) (n : Nat) :
     n + NonTail.sum xs = Tail.sumHelper n xs := by
   fun_induction Tail.sumHelper <;> grind [NonTail.sum]
 ```
-This proof also matches the way the proof might be explained to a skilled programmer: “Just check both branches of {anchorName nonTailEqHelperFunInd3}`Tail.sumHelper`!”
+숙련된 프로그래머에게 이 증명을 설명할 때도 같은 말을 할 수 있다. “{anchorName nonTailEqHelperFunInd3}`Tail.sumHelper`의 두 분기만 확인하면 된다!”
 :::
 
-# Exercise
+# 연습문제
 %%%
 tag := "tail-recursion-proof-exercises"
 %%%
 
-## Warming Up
+## 준비 운동
 %%%
-tag := none
-%%%
-
-Write your own proofs for {anchorName NatZeroAdd}`Nat.zero_add`, {anchorName NatAddAssoc}`Nat.add_assoc`, and {anchorName NatAddComm}`Nat.add_comm` using the {kw}`induction` tactic.
-
-## More Accumulator Proofs
-%%%
-tag := none
+tag := "Functional-Programming-in-Lean--Programming___-Proving___-and-Performance--Proving-Equivalence--Exercise--Warming-Up"
 %%%
 
-### Reversing Lists
+{kw}`induction` 택틱을 사용해 {anchorName NatZeroAdd}`Nat.zero_add`, {anchorName NatAddAssoc}`Nat.add_assoc`, {anchorName NatAddComm}`Nat.add_comm`의 증명을 직접 작성하라.
+
+## 누산기를 사용하는 함수의 증명
 %%%
-tag := none
+tag := "Functional-Programming-in-Lean--Programming___-Proving___-and-Performance--Proving-Equivalence--Exercise--More-Accumulator-Proofs"
 %%%
 
-Adapt the proof for {anchorName NonTailSum}`sum` into a proof for {anchorName NonTailReverse}`NonTail.reverse` and {anchorName TailReverse}`Tail.reverse`.
-The first step is to think about the relationship between the accumulator value being passed to {anchorName TailReverse}`Tail.reverseHelper` and the non-tail-recursive reverse.
-Just as adding a number to the accumulator in {anchorName TailSum}`Tail.sumHelper` is the same as adding it to the overall sum, using {anchorName names}`List.cons` to add a new entry to the accumulator in {anchorName TailReverse}`Tail.reverseHelper` is equivalent to some change to the overall result.
-Try three or four different accumulator values with pencil and paper until the relationship becomes clear.
-Use this relationship to prove a suitable helper theorem.
-Try proving this helper theorem both using induction on lists and via functional induction.
-Then, write down the overall theorem.
-Because {anchorName reverseEqStart}`NonTail.reverse` and {anchorName TailReverse}`Tail.reverse` are polymorphic, stating their equality requires the use of {lit}`@` to stop Lean from trying to figure out which type to use for {anchorName reverseEqStart}`α`.
-Once {anchorName reverseEqStart}`α` is treated as an ordinary argument, {kw}`funext` should be invoked with both {anchorName reverseEqStart}`α` and {anchorName reverseEqStart}`xs`:
+### 리스트 뒤집기
+%%%
+tag := "Functional-Programming-in-Lean--Programming___-Proving___-and-Performance--Proving-Equivalence--Exercise--More-Accumulator-Proofs--Reversing-Lists"
+%%%
+
+{anchorName NonTailSum}`sum`의 증명을 응용해 {anchorName NonTailReverse}`NonTail.reverse`와 {anchorName TailReverse}`Tail.reverse`가 같음을 증명하라. 먼저 {anchorName TailReverse}`Tail.reverseHelper`에 전달하는 누산기의 값과 꼬리 재귀를 사용하지 않고 리스트를 뒤집은 결과 사이의 관계를 생각해 보자. {anchorName TailSum}`Tail.sumHelper`의 누산기에 어떤 수를 더하는 것은 최종 합에 그 수를 더하는 것과 같다. 마찬가지로 {anchorName TailReverse}`Tail.reverseHelper`의 누산기에 {anchorName names}`List.cons`로 원소를 추가하면 최종 결과에는 어떤 변화가 생길까? 누산기의 초깃값을 서너 가지 정해 종이에 직접 계산하면서 관계를 찾아보라. 그 관계를 바탕으로 적절한 보조 정리를 증명하라. 리스트에 대한 귀납법과 함수적 귀납법으로 이 보조 정리를 각각 증명해 보라. 그런 다음 원래 증명하려던 정리를 서술하라. {anchorName reverseEqStart}`NonTail.reverse`와 {anchorName TailReverse}`Tail.reverse`은 다형 함수이므로 두 함수가 같다고 서술하려면 {lit}`@`를 붙여 Lean이 {anchorName reverseEqStart}`α`에 사용할 타입을 추론하지 않도록 해야 한다. 이렇게 {anchorName reverseEqStart}`α`를 일반 인수로 다루면 {kw}`funext`에 {anchorName reverseEqStart}`α`와 {anchorName reverseEqStart}`xs`를 모두 지정해야 한다.
 ```anchor reverseEqStart
 theorem non_tail_reverse_eq_tail_reverse :
     @NonTail.reverse = @Tail.reverse := by
   funext α xs
 ```
-This results in a suitable goal:
+그러면 다음과 같이 증명하기에 알맞은 목표를 얻는다.
 ```anchorError reverseEqStart
 unsolved goals
 α : Type u_1
@@ -599,10 +536,10 @@ xs : List α
 ```
 
 
-### Factorial
+### 팩토리얼
 %%%
-tag := none
+tag := "Functional-Programming-in-Lean--Programming___-Proving___-and-Performance--Proving-Equivalence--Exercise--More-Accumulator-Proofs--Factorial"
 %%%
 
 
-Prove that {anchorName NonTailFact}`NonTail.factorial` from the exercises in the previous section is equal to your tail-recursive solution by finding the relationship between the accumulator and the result and proving a suitable helper theorem.
+앞 절의 연습문제에 나온 {anchorName NonTailFact}`NonTail.factorial`이 자신이 작성한 꼬리 재귀 함수와 같음을 증명하라. 누산기와 결과 사이의 관계를 찾아 적절한 보조 정리를 증명하라.

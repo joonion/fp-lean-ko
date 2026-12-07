@@ -10,26 +10,25 @@ open FPLean
 set_option verso.exampleProject "../examples"
 set_option verso.exampleModule "Examples.Monads.Class"
 
-#doc (Manual) "The Monad Type Class" =>
+#doc (Manual) "모나드 타입 클래스" =>
 %%%
+file := "The-Monad-Type-Class"
 tag := "monad-type-class"
 %%%
 
 :::paragraph
-Rather than having to import an operator like {lit}`ok` or {lit}`andThen` for each type that is a monad, the Lean standard library contains a type class that allow them to be overloaded, so that the same operators can be used for _any_ monad.
-Monads have two operations, which are the equivalent of {lit}`ok` and {lit}`andThen`:
+Lean 표준 라이브러리에는 {lit}`ok`나 {lit}`andThen` 같은 연산을 오버로딩하는 타입 클래스가 있다. 모나드인 타입마다 연산을 따로 가져올 필요 없이 _어떤_ 모나드에서나 같은 연산을 쓸 수 있다. 모나드에는 앞에서 본 {lit}`ok`와 {lit}`andThen`에 해당하는 두 연산이 있다.
 
 ```anchor FakeMonad
 class Monad (m : Type → Type) where
   pure : α → m α
   bind : m α → (α → m β) → m β
 ```
-This definition is slightly simplified.
-The actual definition in the Lean library is somewhat more involved, and will be presented later.
+이 정의는 조금 단순화한 것이다. Lean 라이브러리에서 실제로 쓰는 정의는 이보다 복잡하며 뒤에서 살펴본다.
 :::
 
 :::paragraph
-The {anchorName MonadOptionExcept}`Monad` instances for {anchorName MonadOptionExcept}`Option` and {anchorTerm MonadOptionExcept}`Except ε` can be created by adapting the definitions of their respective {lit}`andThen` operations:
+{anchorName MonadOptionExcept}`Option`과 {anchorTerm MonadOptionExcept}`Except ε`의 {anchorName MonadOptionExcept}`Monad` 인스턴스는 앞에서 각 타입에 맞게 작성한 {lit}`andThen`의 정의를 응용해 만들 수 있다.
 
 ```anchor MonadOptionExcept
 instance : Monad Option where
@@ -49,10 +48,7 @@ instance : Monad (Except ε) where
 :::
 
 :::paragraph
-As an example, {lit}`firstThirdFifthSeventh` was defined separately for {anchorTerm Names}`Option α` and {anchorTerm Names}`Except String α` return types.
-Now, it can be defined polymorphically for _any_ monad.
-It does, however, require a lookup function as an argument, because different monads might fail to find a result in different ways.
-The infix version of {anchorName FakeMonad}`bind` is {lit}`>>=`, which plays the same role as {lit}`~~>` in the examples.
+예를 들어 앞에서는 {lit}`firstThirdFifthSeventh`을 반환 타입 {anchorTerm Names}`Option α`와 {anchorTerm Names}`Except String α`에 맞게 따로 정의했다. 이제는 _어떤_ 모나드에서나 쓸 수 있도록 다형 함수로 정의할 수 있다. 다만 원소를 찾지 못했을 때의 동작은 모나드에 따라 다를 수 있으므로 조회 함수를 인수로 받아야 한다. {anchorName FakeMonad}`bind`의 중위 표기는 {lit}`>>=`이다. 앞의 예에서 쓴 {lit}`~~>`와 역할이 같다.
 
 ```anchor firstThirdFifthSeventhMonad
 def firstThirdFifthSeventh [Monad m] (lookup : List α → Nat → m α)
@@ -66,7 +62,7 @@ def firstThirdFifthSeventh [Monad m] (lookup : List α → Nat → m α)
 :::
 
 :::paragraph
-Given example lists of slow mammals and fast birds, this implementation of {anchorName firstThirdFifthSeventhMonad}`firstThirdFifthSeventh` can be used with {moduleName}`Option`:
+느린 포유류와 빠른 새의 예시 리스트를 가지고, 방금 구현한 {anchorName firstThirdFifthSeventhMonad}`firstThirdFifthSeventh`을 {moduleName}`Option`과 함께 써 보자.
 
 ```anchor animals
 def slowMammals : List String :=
@@ -97,7 +93,7 @@ some ("Peregrine falcon", "Golden eagle", "Spur-winged goose", "Anna's hummingbi
 :::
 
 :::paragraph
-After renaming {anchorName getOrExcept}`Except`'s lookup function {lit}`get` to something more specific, the very same implementation of {anchorName firstThirdFifthSeventhMonad}`firstThirdFifthSeventh` can be used with {anchorName getOrExcept}`Except` as well:
+{anchorName getOrExcept}`Except`의 조회 함수 {lit}`get`에 쓰임새가 더 잘 드러나는 이름을 붙이면, 같은 {anchorName firstThirdFifthSeventhMonad}`firstThirdFifthSeventh` 구현을 {anchorName getOrExcept}`Except`에도 그대로 쓸 수 있다.
 
 ```anchor getOrExcept
 def getOrExcept (xs : List α) (i : Nat) : Except String α :=
@@ -119,17 +115,16 @@ Except.error "Index 2 not found (maximum is 1)"
 ```anchorInfo okFast
 Except.ok ("Peregrine falcon", "Golden eagle", "Spur-winged goose", "Anna's hummingbird")
 ```
-The fact that {anchorName firstThirdFifthSeventhMonad}`m` must have a {anchorName firstThirdFifthSeventhMonad}`Monad` instance means that the {lit}`>>=` and {anchorName firstThirdFifthSeventhMonad}`pure` operations are available.
+{anchorName firstThirdFifthSeventhMonad}`m`에 {anchorName firstThirdFifthSeventhMonad}`Monad` 인스턴스가 있어야 한다는 조건 덕분에 {lit}`>>=`와 {anchorName firstThirdFifthSeventhMonad}`pure` 연산을 쓸 수 있다.
 :::
 
-# General Monad Operations
+# 여러 모나드에 공통으로 쓰는 연산
 %%%
 tag := "monad-class-polymorphism"
 %%%
 
 :::paragraph
-Because many different types are monads, functions that are polymorphic over _any_ monad are very powerful.
-For example, the function {anchorName mapM}`mapM` is a version of {anchorName Names (show:=map)}`Functor.map` that uses a {anchorName mapM}`Monad` to sequence and combine the results of applying a function:
+여러 타입이 모나드이므로 _어떤_ 모나드에나 적용할 수 있는 다형 함수는 쓰임새가 넓다. 예를 들어 {anchorName mapM}`mapM`은 {anchorName Names (show:=map)}`Functor.map`의 변형이다. {anchorName mapM}`Monad`를 이용해 함수를 차례로 적용하고 그 결과를 모은다.
 
 ```anchor mapM
 def mapM [Monad m] (f : α → m β) : List α → m (List β)
@@ -139,16 +134,11 @@ def mapM [Monad m] (f : α → m β) : List α → m (List β)
     mapM f xs >>= fun tl =>
     pure (hd :: tl)
 ```
-The return type of the function argument {anchorName mapM}`f` determines which {anchorName mapM}`Monad` instance will be used.
-In other words, {anchorName mapM}`mapM` can be used for functions that produce logs, for functions that can fail, or for functions that use mutable state.
-Because {anchorName mapM}`f`'s type determines the available effects, they can be tightly controlled by API designers.
+함수 인수 {anchorName mapM}`f`의 반환 타입에 따라 어느 {anchorName mapM}`Monad` 인스턴스를 쓸지가 정해진다. 따라서 {anchorName mapM}`mapM`에는 로그를 남기는 함수도, 실패할 수 있는 함수도, 변경 가능한 상태를 쓰는 함수도 전달할 수 있다. {anchorName mapM}`f`의 타입이 사용할 수 있는 효과를 결정하므로 API 설계자는 허용할 효과를 엄밀하게 제한할 수 있다.
 :::
 
 :::paragraph
-As described in {ref "numbering-tree-nodes"}[this chapter's introduction], {anchorTerm StateEx}`State σ α` represents programs that make use of a mutable variable of type {anchorName StateEx}`σ` and return a value of type {anchorName StateEx}`α`.
-These programs are actually functions from a starting state to a pair of a value and a final state.
-The {anchorName StateMonad}`Monad` class requires that its parameter expect a single type argument—that is, it should be a {anchorTerm StateEx}`Type → Type`.
-This means that the instance for {anchorName StateMonad}`State` should mention the state type {anchorName StateMonad}`σ`, which becomes a parameter to the instance:
+{ref "numbering-tree-nodes"}[이 장의 도입부]에서 살펴본 {anchorTerm StateEx}`State σ α`는 {anchorName StateEx}`σ` 타입의 가변 변수를 쓰고 {anchorName StateEx}`α` 타입의 값을 반환하는 프로그램을 나타낸다. 실제로 이 프로그램은 초기 상태를 받아 최종 상태와 결과값을 쌍으로 반환하는 함수다. {anchorName StateMonad}`Monad` 클래스의 매개변수는 타입 인수를 하나 받아야 한다. 즉 그 타입은 {anchorTerm StateEx}`Type → Type`이어야 한다. 그래서 {anchorName StateMonad}`State`의 인스턴스를 정의할 때는 상태의 타입 {anchorName StateMonad}`σ`를 명시한다. 이 타입이 인스턴스의 매개변수가 된다.
 
 ```anchor StateMonad
 instance : Monad (State σ) where
@@ -158,8 +148,7 @@ instance : Monad (State σ) where
       let (s', x) := first s
       next x s'
 ```
-This means that the type of the state cannot change between calls to {anchorName StateEx}`get` and {anchorName StateEx}`set` that are sequenced using {anchorName StateMonad}`bind`, which is a reasonable rule for stateful computations.
-The operator {anchorName increment}`increment` increases a saved state by a given amount, returning the old value:
+따라서 {anchorName StateMonad}`bind`로 연결한 {anchorName StateEx}`get` 호출과 {anchorName StateEx}`set` 호출 사이에서는 상태의 타입이 바뀔 수 없다. 상태를 다루는 계산에 알맞은 규칙이다. {anchorName increment}`increment` 연산은 저장된 상태를 주어진 양만큼 늘리고 늘리기 전의 값을 반환한다.
 
 ```anchor increment
 def increment (howMuch : Int) : State Int Int :=
@@ -170,10 +159,7 @@ def increment (howMuch : Int) : State Int Int :=
 :::
 
 :::paragraph
-Using {anchorName mapMincrementOut}`mapM` with {anchorName mapMincrementOut}`increment` results in a program that computes the sum of the entries in a list.
-More specifically, the mutable variable contains the sum so far, while the resulting list contains a running sum.
-In other words, {anchorTerm mapMincrement}`mapM increment` has type {anchorTerm mapMincrement}`List Int → State Int (List Int)`, and expanding the definition of {anchorName StateMonad}`State` yields {anchorTerm mapMincrement2}`List Int → Int → (Int × List Int)`.
-It takes an initial sum as an argument, which should be {anchorTerm mapMincrementOut}`0`:
+{anchorName mapMincrementOut}`mapM`에 {anchorName mapMincrementOut}`increment`를 넘기면 리스트 원소의 합을 구하는 프로그램이 된다. 가변 변수에는 지금까지의 합이 들어 있고, 결과 리스트에는 각 원소를 더하기 직전까지의 합이 차례로 담긴다. {anchorTerm mapMincrement}`mapM increment`의 타입은 {anchorTerm mapMincrement}`List Int → State Int (List Int)`이며 {anchorName StateMonad}`State`의 정의를 펼치면 {anchorTerm mapMincrement2}`List Int → Int → (Int × List Int)`가 된다. 인수로 넘길 합의 초깃값은 {anchorTerm mapMincrementOut}`0`이다.
 ```anchor mapMincrementOut
 #eval mapM increment [1, 2, 3, 4, 5] 0
 ```
@@ -183,8 +169,7 @@ It takes an initial sum as an argument, which should be {anchorTerm mapMincremen
 :::
 
 :::paragraph
-A {ref "logging"}[logging effect] can be represented using {anchorName MonadWriter}`WithLog`.
-Just like {anchorName StateEx}`State`, its {anchorName MonadWriter}`Monad` instance is polymorphic with respect to the type of the logged data:
+{ref "logging"}[로그 기록 효과]는 {anchorName MonadWriter}`WithLog`로 나타낼 수 있다. {anchorName StateEx}`State`의 경우와 마찬가지로 {anchorName MonadWriter}`Monad` 인스턴스는 로그에 기록할 데이터의 타입에 대해 다형이다.
 
 ```anchor MonadWriter
 instance : Monad (WithLog logged) where
@@ -197,7 +182,7 @@ instance : Monad (WithLog logged) where
 :::
 
 :::paragraph
-{anchorName saveIfEven}`saveIfEven` is a function that logs even numbers but returns its argument unchanged:
+{anchorName saveIfEven}`saveIfEven`은 짝수를 로그에 남기고 인수 자체는 그대로 반환하는 함수다.
 
 ```anchor saveIfEven
 def saveIfEven (i : Int) : WithLog Int Int :=
@@ -206,7 +191,7 @@ def saveIfEven (i : Int) : WithLog Int Int :=
    else pure ()) >>= fun () =>
   pure i
 ```
-Using this function with {anchorName mapMsaveIfEven}`mapM` results in a log containing even numbers paired with an unchanged input list:
+이 함수를 {anchorName mapMsaveIfEven}`mapM`에 넘기면 짝수를 모은 로그와 입력 그대로의 리스트를 쌍으로 얻는다.
 ```anchor mapMsaveIfEven
 #eval mapM saveIfEven [1, 2, 3, 4, 5]
 ```
@@ -216,15 +201,12 @@ Using this function with {anchorName mapMsaveIfEven}`mapM` results in a log cont
 :::
 
 
-# The Identity Monad
+# 항등 모나드
 %%%
 tag := "Id-monad"
 %%%
 
-Monads encode programs with effects, such as failure, exceptions, or logging, into explicit representations as data and functions.
-Sometimes, however, an API will be written to use a monad for flexibility, but the API's client may not require any encoded effects.
-The {deftech}_identity monad_ is a monad that has no effects.
-It allows pure code to be used with monadic APIs:
+모나드는 실패, 예외, 로그 기록 등의 효과가 있는 프로그램을 데이터와 함수로 명시적으로 표현한다. API를 여러 용도로 쓸 수 있게 모나드로 작성했지만, 정작 그 API를 호출하는 쪽에서는 아무런 효과도 필요하지 않을 때가 있다. {termAnchor "--tech-term-identity-monad"}[]{deftech (key := "identity monad")}[*항등 모나드*](identity monad)는 아무 효과도 없는 모나드다. 덕분에 모나드 API에 순수 코드를 쓸 수 있다.
 
 ```anchor IdMonad
 def Id (t : Type) : Type := t
@@ -233,17 +215,14 @@ instance : Monad Id where
   pure x := x
   bind x f := f x
 ```
-The type of {anchorName IdMonad}`pure` should be {anchorTerm IdMore}`α → Id α`, but {anchorTerm IdMore}`Id α` reduces to just {anchorTerm IdMore}`α`.
-Similarly, the type of {anchorName IdMonad}`bind` should be {anchorTerm IdMore}`α → (α → Id β) → Id β`.
-Because this reduces to {anchorTerm IdMore}`α → (α → β) → β`, the second argument can be applied to the first to find the result.
+{anchorName IdMonad}`pure`의 타입은 {anchorTerm IdMore}`α → Id α`이어야 하는데, {anchorTerm IdMore}`Id α`는 간단히 {anchorTerm IdMore}`α`로 축약된다. 마찬가지로 {anchorName IdMonad}`bind`의 타입은 {anchorTerm IdMore}`α → (α → Id β) → Id β`이어야 한다. 이 타입은 {anchorTerm IdMore}`α → (α → β) → β`로 축약되므로 두 번째 인수를 첫 번째 인수에 적용하면 결과를 얻는다.
 
 :::paragraph
-With the identity monad, {anchorName mapMId}`mapM` becomes equivalent to {anchorName Names (show:=map)}`Functor.map`
-To call it this way, however, Lean requires a hint that the intended monad is {anchorName mapMId}`Id`:
+항등 모나드에서 {anchorName mapMId}`mapM`은 {anchorName Names (show:=map)}`Functor.map`와 같은 일을 한다. 다만 이렇게 호출하려면 쓰려는 모나드가 {anchorName mapMId}`Id`라는 단서를 Lean에 주어야 한다.
 ```anchor mapMId
 def numbers := mapM (m := Id) (do return · + 1) [1, 2, 3, 4, 5]
 ```
-Using {anchorName mapMIdId}`mapM` in a context in which the type doesn't provide any specific hints about which monad is to be used results in an “instance problem is stuck” message:
+어느 모나드를 쓸지 타입에서 구체적인 단서를 얻을 수 없는 문맥에서 {anchorName mapMIdId}`mapM`을 호출하면 “instance problem is stuck”이라는 메시지가 나온다.
 ```anchor mapMIdId
 def numbers := mapM (do return · + 1) [1, 2, 3, 4, 5]
 ```
@@ -257,53 +236,43 @@ Hint: Adding type annotations and supplying implicit arguments to functions can 
 ```
 :::
 
-# The Monad Contract
+# 모나드 법칙
 %%%
 tag := "monad-contract"
 %%%
 
-Just as every pair of instances of {anchorName MonadContract}`BEq` and {anchorName MonadContract}`Hashable` should ensure that any two equal values have the same hash, there is a contract that each instance of {anchorName MonadContract}`Monad` should obey.
-First, {anchorName MonadContract}`pure` should be a left identity of {anchorName MonadContract}`bind`.
-That is, {anchorTerm MonadContract}`bind (pure v) f` should be the same as {anchorTerm MonadContract}`f v`.
-Secondly, {anchorName MonadContract}`pure` should be a right identity of {anchorName MonadContract}`bind`, so {anchorTerm MonadContract}`bind v pure` is the same as {anchorName MonadContract2}`v`.
-Finally, {anchorName MonadContract}`bind` should be associative, so {anchorTerm MonadContract}`bind (bind v f) g` is the same as {anchorTerm MonadContract}`bind v (fun x => bind (f x) g)`.
+{anchorName MonadContract}`BEq`와 {anchorName MonadContract}`Hashable` 인스턴스는 서로 같은 두 값의 해시가 같도록 정의해야 한다. 이와 마찬가지로 {anchorName MonadContract}`Monad`의 모든 인스턴스에도 지켜야 할 법칙이 있다. 첫째, {anchorName MonadContract}`pure`는 {anchorName MonadContract}`bind`의 왼쪽 항등원이어야 한다. 즉 {anchorTerm MonadContract}`bind (pure v) f`는 {anchorTerm MonadContract}`f v`와 같아야 한다. 둘째, {anchorName MonadContract}`pure`는 {anchorName MonadContract}`bind`의 오른쪽 항등원이어야 한다. 따라서 {anchorTerm MonadContract}`bind v pure`는 {anchorName MonadContract2}`v`와 같아야 한다. 마지막으로 {anchorName MonadContract}`bind`는 결합법칙을 만족해야 한다. 즉 {anchorTerm MonadContract}`bind (bind v f) g`는 {anchorTerm MonadContract}`bind v (fun x => bind (f x) g)`와 같아야 한다.
 
-This contract specifies the expected properties of programs with effects more generally.
-Because {anchorName MonadContract}`pure` has no effects, sequencing its effects with {anchorName MonadContract}`bind` shouldn't change the result.
-The associative property of {anchorName MonadContract}`bind` basically says that the sequencing bookkeeping itself doesn't matter, so long as the order in which things are happening is preserved.
+이 법칙은 효과가 있는 프로그램에서 일반적으로 기대하는 성질을 표현한다. {anchorName MonadContract}`pure`에는 효과가 없으므로 {anchorName MonadContract}`bind`로 다른 효과와 연결해도 결과가 달라지지 않아야 한다. {anchorName MonadContract}`bind`의 결합법칙은 각 단계가 일어나는 순서만 지키면 단계들을 어느 쪽부터 묶어 연결하든 상관없다는 뜻이다.
 
-# Exercises
+# 연습문제
 %%%
 tag := "monad-class-exercises"
 %%%
 
-## Mapping on a Tree
+## 트리의 각 원소에 함수 적용하기
 %%%
-tag := none
+tag := "Functional-Programming-in-Lean--Monads--The-Monad-Type-Class--Exercises--Mapping-on-a-Tree"
 %%%
 
 :::paragraph
-Define a function {anchorName ex1}`BinTree.mapM`.
-By analogy to {anchorName mapM}`mapM` for lists, this function should apply a monadic function to each data entry in a tree, as a preorder traversal.
-The type signature should be:
+{anchorName ex1}`BinTree.mapM` 함수를 정의하라. 리스트에 쓰는 {anchorName mapM}`mapM`처럼 트리의 각 데이터에 모나드 함수를 적용하되, 전위 순회 순서로 적용하라. 타입 시그니처는 다음과 같다.
 ```anchorTerm ex1
 def BinTree.mapM [Monad m] (f : α → m β) : BinTree α → m (BinTree β)
 ```
 :::
 
-## The Option Monad Contract
+## Option의 모나드 법칙
 %%%
-tag := none
+tag := "Functional-Programming-in-Lean--Monads--The-Monad-Type-Class--Exercises--The-Option-Monad-Contract"
 %%%
 
 :::paragraph
-First, write a convincing argument that the {anchorName badOptionMonad}`Monad` instance for {anchorName badOptionMonad}`Option` satisfies the monad contract.
-Then, consider the following instance:
+먼저 {anchorName badOptionMonad}`Option`의 {anchorName badOptionMonad}`Monad` 인스턴스가 모나드 법칙을 만족하는 이유를 설득력 있게 설명하라. 그런 다음 아래 인스턴스를 살펴보라.
 ```anchor badOptionMonad
 instance : Monad Option where
   pure x := some x
   bind opt next := none
 ```
-Both methods have the correct type.
-Why does this instance violate the monad contract?
+두 메서드의 타입은 모두 올바르다. 그런데도 이 인스턴스가 모나드 법칙을 어기는 이유는 무엇인가?
 :::

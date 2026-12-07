@@ -11,51 +11,52 @@ open FPLean
 set_option verso.exampleProject "../examples/second-lake/greeting"
 set_option verso.exampleModule "Main"
 
-#doc (Manual) "Starting a Project" =>
+#doc (Manual) "프로젝트 시작하기" =>
 %%%
+file := "Starting-a-Project"
 tag := "starting-a-project"
 %%%
 
-As a program written in Lean becomes more serious, an ahead-of-time compiler-based workflow that results in an executable becomes more attractive.
-Like other languages, Lean has tools for building multiple-file packages and managing dependencies.
-The standard Lean build tool is called Lake (short for “Lean Make”).
-Lake is typically configured using a TOML file that declaratively specifies dependencies and describes what is to be built.
-For advanced use cases, Lake can also be configured in Lean itself.
+Lean 프로그램의 규모가 커지면 프로그램을 미리 컴파일해 실행 파일을 만드는 방식이 더 매력적이다.
+다른 언어에서처럼 Lean에도 여러 파일로 이루어진 패키지를 빌드하고 의존성을 관리하는 도구가 있다.
+Lean의 표준 빌드 도구는 Lake다. 이름은 ‘Lean Make’에서 따왔다.
+Lake는 보통 TOML 파일로 설정한다. 이 파일에는 의존성과 무엇을 빌드할지를 선언적으로 적는다.
+더 복잡한 설정이 필요하면 Lean 자체를 써도 된다.
 
-# First steps
+# 첫걸음
 %%%
 tag := "lake-new"
 %%%
 
 
-To get started with a project that uses Lake, use the command {command lake "first-lake"}`lake new greeting` in a directory that does not already contain a file or directory called {lit}`greeting`.
-This creates a directory called {lit}`greeting` that contains the following files:
+Lake 프로젝트를 시작하려면 {lit}`greeting`이라는 파일이나 디렉터리가 없는 디렉터리에서 {command lake "first-lake"}`lake new greeting`을 실행한다.
+그러면 {lit}`greeting`이라는 디렉터리가 생기고 그 안에는 다음 파일들이 들어 있다.
 
- * {lit}`Main.lean` is the file in which the Lean compiler will look for the {lit}`main` action.
- * {lit}`Greeting.lean` and {lit}`Greeting/Basic.lean` are the scaffolding of a support library for the program.
- * {lit}`lakefile.toml` contains the configuration that {lit}`lake` needs to build the application.
- * {lit}`lean-toolchain` contains an identifier for the specific version of Lean that is used for the project.
+ * {lit}`Main.lean`은 Lean 컴파일러가 {lit}`main` 작업을 찾는 파일이다.
+ * {lit}`Greeting.lean`과 {lit}`Greeting/Basic.lean`은 프로그램을 뒷받침할 라이브러리의 뼈대를 이룬다.
+ * {lit}`lakefile.toml`에는 {lit}`lake`가 애플리케이션을 빌드하는 데 필요한 설정이 들어 있다.
+ * {lit}`lean-toolchain`에는 프로젝트에서 쓸 Lean 버전의 식별자가 들어 있다.
 
-Additionally, {lit}`lake new` initializes the project as a Git repository and configures its {lit}`.gitignore` file to ignore intermediate build products.
-Typically, the majority of the application logic will be in a collection of libraries for the program, while {lit}`Main.lean` will contain a small wrapper around these pieces that does things like parsing command lines and executing the central application logic.
-To create a project in an already-existing directory, run {lit}`lake init` instead of {lit}`lake new`.
+또한 {lit}`lake new`는 프로젝트에 Git 저장소를 초기화하고, 중간 빌드 산출물을 무시하도록 {lit}`.gitignore` 파일을 설정한다.
+보통 애플리케이션 로직은 대부분 라이브러리들에 나누어 두고 {lit}`Main.lean`에는 이들을 연결하는 짧은 코드만 둔다. 이 코드는 명령줄을 해석하고 애플리케이션의 핵심 로직을 실행하는 등의 일을 맡는다.
+이미 있는 디렉터리 안에 프로젝트를 만들려면 {lit}`lake new` 대신 {lit}`lake init`을 실행한다.
 
-By default, the library file {lit}`Greeting/Basic.lean` contains a single definition:
+처음에 라이브러리 파일 {lit}`Greeting/Basic.lean`에는 정의가 하나 들어 있다.
 ```file lake "first-lake/greeting/Greeting/Basic.lean" "Greeting/Basic.lean"
 def hello := "world"
 ```
 
-The library file {lit}`Greeting.lean` imports {lit}`Greeting/Basic.lean`:
+라이브러리 파일 {lit}`Greeting.lean`은 {lit}`Greeting/Basic.lean`을 불러온다.
 ```file lake "first-lake/greeting/Greeting.lean" "Greeting.lean"
 -- This module serves as the root of the `Greeting` library.
 -- Import modules here that should be built as part of the library.
 import Greeting.Basic
 ```
 
-This means that everything defined in {lit}`Greeting/Basic.lean` is also available to files that import {lit}`Greeting.lean`.
-In {kw}`import` statements, dots are interpreted as directories on disk.
+따라서 {lit}`Greeting.lean`을 불러온 파일에서는 {lit}`Greeting/Basic.lean`에 있는 정의도 모두 쓸 수 있다.
+{kw}`import` 문장에서 점은 디스크상의 디렉터리 구분에 해당한다.
 
-The executable source {lit}`Main.lean` contains:
+실행 파일의 소스인 {lit}`Main.lean`에는 다음 내용이 들어 있다.
 ```file lake "first-lake/greeting/Main.lean" "Main.lean"
 import Greeting
 
@@ -63,24 +64,24 @@ def main : IO Unit :=
   IO.println s!"Hello, {hello}!"
 ```
 
-Because {lit}`Main.lean` imports {lit}`Greeting.lean` and {lit}`Greeting.lean` imports {lit}`Greeting/Basic.lean`, the definition of {lit}`hello` is available in {lit}`main`.
+{lit}`Main.lean`은 {lit}`Greeting.lean`을 불러오고 {lit}`Greeting.lean`은 {lit}`Greeting/Basic.lean`을 불러오므로, {lit}`main`에서 {lit}`hello`의 정의를 쓸 수 있다.
 
-To build the package, run the command {command lake "first-lake/greeting"}`lake build`.
-After a number of build commands scroll by, the resulting binary has been placed in {lit}`.lake/build/bin`.
-Running {command lake "first-lake/greeting"}`./.lake/build/bin/greeting` results in {commandOut lake}`./.lake/build/bin/greeting`.
-Instead of running the binary directly, the command {lit}`lake exe` can be used to build the binary if necessary and then run it.
-Running {command lake "first-lake/greeting"}`lake exe greeting` also results in {commandOut lake}`lake exe greeting`.
+패키지를 빌드하려면 {command lake "first-lake/greeting"}`lake build`를 실행한다.
+화면에 빌드 명령들이 지나가고 나면 {lit}`.lake/build/bin`에 실행 파일이 생긴다.
+{command lake "first-lake/greeting"}`./.lake/build/bin/greeting`을 실행한 결과는 {commandOut lake}`./.lake/build/bin/greeting`이다.
+실행 파일을 직접 호출하는 대신 {lit}`lake exe`를 쓰면 필요할 때 먼저 빌드한 뒤 실행한다.
+{command lake "first-lake/greeting"}`lake exe greeting`을 실행해도 결과는 {commandOut lake}`lake exe greeting`이다.
 
 
-# Lakefiles
+# Lake 설정 파일
 %%%
 tag := "lakefiles"
 %%%
 
-A {lit}`lakefile.toml` describes a _package_, which is a coherent collection of Lean code for distribution, analogous to an {lit}`npm` or {lit}`nuget` package or a Rust crate.
-A package may contain any number of libraries or executables.
-The [documentation for Lake](https://lean-lang.org/doc/reference/latest/find/?domain=Verso.Genre.Manual.section&name=lake-config-toml) describes the available options in a Lake configuration.
-The generated {lit}`lakefile.toml` contains the following:
+{lit}`lakefile.toml`은 하나의 *패키지*(package)를 기술한다. 패키지는 배포하기 위해 한데 모은 Lean 코드의 묶음으로, {lit}`npm`이나 {lit}`nuget` 패키지 또는 Rust의 크레이트와 비슷하다.
+패키지 하나에 라이브러리와 실행 파일을 원하는 만큼 넣을 수 있다.
+사용 가능한 설정 항목은 [Lake 문서](https://lean-lang.org/doc/reference/latest/find/?domain=Verso.Genre.Manual.section&name=lake-config-toml)에서 확인할 수 있다.
+자동으로 생성된 {lit}`lakefile.toml`의 내용은 다음과 같다.
 ```file lake "first-lake/greeting/lakefile.toml" "lakefile.toml"
 name = "greeting"
 version = "0.1.0"
@@ -95,40 +96,39 @@ root = "Main"
 ```
 
 
-This initial Lake configuration consists of three items:
- * _package_ settings, at the top of the file,
- * a _library_ declaration, named {lit}`Greeting`, and
- * an _executable_, named {lit}`greeting`.
+초기 Lake 설정은 세 부분으로 이루어진다.
+ * 파일 맨 위에 있는 _패키지_ 설정
+ * {lit}`Greeting`이라는 _라이브러리_ 선언
+ * {lit}`greeting`이라는 _실행 파일_ 선언
 
-Each Lake configuration file will contain exactly one package, but any number of dependencies, libraries, or executables.
-By convention, package and executable names begin with a lowercase letter, while libraries begin with an uppercase letter.
-Dependencies are declarations of other Lean packages (either locally or from remote Git repositories)
-The items in the Lake configuration file allow things like source file locations, module hierarchies, and compiler flags to be configured.
-Generally speaking, however, the defaults are reasonable.
-Lake configuration files written in the Lean format may additionally contain _external libraries_, which are libraries not written in Lean to be statically linked with the resulting executable, _custom targets_, which are build targets that don't fit naturally into the library/executable taxonomy, and _scripts_, which are essentially {moduleName}`IO` actions (similar to {moduleName}`main`), but that additionally have access to metadata about the package configuration.
+Lake 설정 파일 하나에는 패키지가 정확히 하나 들어가며, 의존성이나 라이브러리, 실행 파일은 원하는 만큼 선언할 수 있다.
+관례적으로 패키지와 실행 파일 이름은 소문자로 시작하고 라이브러리 이름은 대문자로 시작한다.
+의존성으로 선언할 대상은 다른 Lean 패키지다. 로컬에 있는 패키지도, 원격 Git 저장소에 있는 패키지도 가능하다.
+Lake 설정 파일에서는 소스 파일 위치, 모듈 계층, 컴파일러 플래그 등을 지정할 수 있다. 보통은 기본값으로 충분하다.
+Lean으로 작성한 설정 파일에는 다음 항목도 넣을 수 있다. _외부 라이브러리_는 다른 언어로 작성한 라이브러리로서 빌드 시 실행 파일에 정적으로 링크한다. _사용자 정의 대상_은 라이브러리나 실행 파일로 분류하기 어려운 빌드 대상이다. _스크립트_는 기본적으로 {moduleName}`main`과 비슷한 {moduleName}`IO` 작업이지만 패키지 설정의 메타데이터에도 접근할 수 있다.
 
-Libraries, executables, and custom targets are all called _targets_.
-By default, {lit}`lake build` builds those targets that are specified in the {lit}`defaultTargets` list.
-To build a target that is not a default target, specify the target's name as an argument after {lit}`lake build`.
+라이브러리와 실행 파일, 사용자 정의 대상을 통틀어 *빌드 대상*(build target)이라고 한다.
+{lit}`lake build`는 기본적으로 {lit}`defaultTargets` 목록에 지정된 대상을 빌드한다.
+기본 대상이 아닌 항목을 빌드하려면 {lit}`lake build` 뒤에 대상 이름을 인수로 적는다.
 
-# Libraries and Imports
+# 라이브러리와 모듈 불러오기
 %%%
 tag := "libraries-and-imports"
 %%%
 
-A Lean library consists of a hierarchically organized collection of source files from which names can be imported, called _modules_.
-By default, a library has a single root file that matches its name.
-In this case, the root file for the library {lit}`Greeting` is {lit}`Greeting.lean`.
-The first line of {lit}`Main.lean`, which is {moduleTerm}`import Greeting`, makes the contents of {lit}`Greeting.lean` available in {lit}`Main.lean`.
+Lean 라이브러리는 계층적으로 구성한 소스 파일의 모음이다. 각 파일에서 정의한 이름을 다른 파일에서 불러올 수 있으며, 이런 소스 파일을 *모듈*(module)이라고 한다.
+기본적으로 라이브러리에는 라이브러리와 이름이 같은 루트 파일 하나가 있다.
+우리 예제에서 {lit}`Greeting` 라이브러리의 루트 파일은 {lit}`Greeting.lean`이다.
+{lit}`Main.lean`의 첫 줄인 {moduleTerm}`import Greeting` 덕분에 {lit}`Main.lean`에서 {lit}`Greeting.lean`의 내용을 쓸 수 있다.
 
-Additional module files may be added to the library by creating a directory called {lit}`Greeting` and placing them inside.
-These names can be imported by replacing the directory separator with a dot.
-For instance, creating the file {lit}`Greeting/Smile.lean` with the contents:
+{lit}`Greeting` 디렉터리를 만들어 그 안에 파일을 넣으면 라이브러리에 모듈을 더할 수 있다.
+불러올 때는 디렉터리 구분자를 점으로 바꾸어 적는다.
+예를 들어 {lit}`Greeting/Smile.lean` 파일을 만들고 다음 내용을 적으면
 ```file lake "second-lake/greeting/Greeting/Smile.lean" "Greeting/Smile.lean"
 def Expression.happy : String := "a big smile"
 ```
 
-means that {lit}`Main.lean` can use the definition as follows:
+{lit}`Main.lean`에서 다음과 같이 그 정의를 쓸 수 있다.
 ```file lake "second-lake/greeting/Main.lean" "Main.lean"
 import Greeting
 import Greeting.Smile
@@ -140,15 +140,14 @@ def main : IO Unit :=
 ```
 
 
-The module name hierarchy is decoupled from the namespace hierarchy.
-In Lean, modules are units of code distribution, while namespaces are units of code organization.
-That is, names defined in the module {lit}`Greeting.Smile` are not automatically in a corresponding namespace {lit}`Greeting.Smile`.
-In particular, {moduleName (module:=Greeting.Smile) (show:=happy)}`Expression.happy` is in the {lit}`Expression` namespace.
-Modules may place names into any namespace they like, and the code that imports them may {kw}`open` the namespace or not.
-{kw}`import` is used to make the contents of a source file available, while {kw}`open` makes names from a namespace available in the current context without prefixes.
+모듈 이름의 계층과 이름 공간의 계층은 서로 독립적이다.
+Lean에서 모듈은 코드를 배포하는 단위이고 이름 공간은 코드를 조직하는 단위다.
+따라서 {lit}`Greeting.Smile` 모듈에 정의한 이름이 자동으로 {lit}`Greeting.Smile` 이름 공간에 들어가지는 않는다.
+위 예의 {moduleName (module:=Greeting.Smile) (show:=happy)}`Expression.happy`는 {lit}`Expression` 이름 공간에 있다.
+모듈에서는 원하는 이름 공간에 이름을 정의할 수 있고, 모듈을 불러오는 쪽에서는 그 이름 공간을 {kw}`open`으로 열지 선택할 수 있다.
+{kw}`import`는 소스 파일의 내용을 쓸 수 있게 하는 명령이고, {kw}`open`은 현재 문맥에서 이름 공간의 이름을 접두어 없이 쓸 수 있게 하는 명령이다.
 
-The line {moduleTerm}`open Expression` makes the name {moduleName (module:=Greeting.Smile)}`Expression.happy` accessible as {moduleName}`happy` in {moduleName}`main`.
-Namespaces may also be opened _selectively_, making only some of their names available without explicit prefixes.
-This is done by writing the desired names in parentheses.
-For example, {moduleTerm (module:=Aux)}`Nat.toFloat` converts a natural number to a {moduleTerm (module:=Aux)}`Float`.
-It can be made available as {moduleName (module:=Aux)}`toFloat` using {moduleTerm (module:=Aux)}`open Nat (toFloat)`.
+{moduleTerm}`open Expression` 덕분에 {moduleName}`main`에서는 {moduleName (module:=Greeting.Smile)}`Expression.happy`를 {moduleName}`happy`로 쓸 수 있다.
+이름 공간을 _선택적으로_ 열어 일부 이름만 접두어 없이 쓸 수도 있다.
+그러려면 원하는 이름들을 소괄호 안에 적는다.
+예를 들어 {moduleTerm (module:=Aux)}`Nat.toFloat`는 자연수를 {moduleTerm (module:=Aux)}`Float` 값으로 변환한다. {moduleTerm (module:=Aux)}`open Nat (toFloat)`를 쓰면 {moduleName (module:=Aux)}`toFloat`라는 이름으로 이 함수를 쓸 수 있다.

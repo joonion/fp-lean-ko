@@ -10,17 +10,16 @@ open FPLean
 set_option verso.exampleProject "../examples"
 set_option verso.exampleModule "DirTree"
 
-#doc (Manual) "Combining IO and Reader" =>
+#doc (Manual) "IO와 리더 결합하기" =>
 %%%
+file := "Combining-IO-and-Reader"
 tag := "io-reader"
 %%%
 
-One case where a reader monad can be useful is when there is some notion of the “current configuration” of the application that is passed through many recursive calls.
-An example of such a program is {lit}`tree`, which recursively prints the files in the current directory and its subdirectories, indicating their tree structure using characters.
-The version of {lit}`tree` in this chapter, called {lit}`doug` after the mighty Douglas Fir tree that adorns the west coast of North America, provides the option of Unicode box-drawing characters or their ASCII equivalents when indicating directory structure.
+리더 모나드는 응용 프로그램의 ‘현재 설정’을 여러 단계의 재귀 호출에 전달해야 할 때 유용하다. 예를 들어 {lit}`tree`는 현재 디렉터리와 그 아래의 디렉터리를 재귀적으로 훑어 파일 이름을 출력하면서, 디렉터리의 트리 구조를 문자로 그려 준다. 이 장에서 만들 {lit}`tree` 프로그램의 이름은 북미 서해안을 장식하는 웅장한 더글러스전나무에서 따온 {lit}`doug`다. 디렉터리 구조를 표시할 때 유니코드 선 문자와 그에 대응하는 ASCII 문자 중 하나를 선택할 수 있다.
 
 
-For example, the following commands create a directory structure and some empty files in a directory called {lit}`doug-demo`:
+예를 들어 다음 명령은 {lit}`doug-demo`라는 디렉터리 안에 여러 디렉터리와 빈 파일을 만든다.
 ```commands doug "doug-demo"
 $$ cd doug-demo
 $ mkdir -p a/b/c
@@ -30,7 +29,7 @@ $ touch a/b/hello
 $ touch a/d/another-file
 $ touch a/e/still-another-file-again
 ```
-Running {lit}`doug` results in the following:
+{lit}`doug`를 실행하면 다음과 같이 출력된다.
 ```commands doug "doug-demo"
 $ doug
 ├── doug-demo/
@@ -45,27 +44,22 @@ $ doug
 │   │   │   ├── still-another-file-again
 ```
 
-# Implementation
+# 구현
 %%%
 tag := "reader-io-implementation"
 %%%
 
-Internally, {lit}`doug` passes a configuration value downwards as it recursively traverses the directory structure.
-This configuration contains two fields: {anchorName Config}`useASCII` determines whether to use Unicode box-drawing characters or ASCII vertical line and dash characters to indicate structure, and {anchorName Config}`currentPrefix` contains a string to prepend to each line of output.
-As the current directory deepens, the prefix string accumulates indicators of being in a directory.
-The configuration is a structure:
+{lit}`doug`는 디렉터리 구조를 재귀적으로 순회하면서 하위 디렉터리로 내려갈 때 설정값을 전달한다. 설정에는 두 필드가 있다. {anchorName Config}`useASCII`는 트리 구조를 유니코드 선 문자로 표시할지, ASCII 세로줄과 붙임표로 표시할지 정한다. {anchorName Config}`currentPrefix`에는 출력의 각 줄 앞에 붙일 문자열이 들어 있다. 더 깊은 디렉터리로 들어갈수록 이 접두 문자열에는 디렉터리 안에 있다는 표시가 쌓인다. 설정을 구조체로 정의해 보자.
 
 ```anchor Config
 structure Config where
   useASCII : Bool := false
   currentPrefix : String := ""
 ```
-This structure has default definitions for both fields.
-The default {anchorName Config}`Config` uses Unicode display with no prefix.
+두 필드에는 모두 기본값이 있다. 기본 {anchorName Config}`Config`는 유니코드를 사용하며 접두 문자열은 비어 있다.
 
 :::paragraph
-Users who invoke {lit}`doug` will need to be able to provide command-line arguments.
-The usage information is as follows:
+사용자가 {lit}`doug`를 호출할 때 명령줄 인수를 넘길 수 있어야 한다. 사용법은 다음과 같다.
 
 ```anchor usage
 def usage : String :=
@@ -73,7 +67,7 @@ def usage : String :=
 Options:
 \t--ascii\tUse ASCII characters to display the directory structure"
 ```
-Accordingly, a configuration can be constructed by examining a list of command-line arguments:
+이 사용법에 맞춰 명령줄 인수 리스트를 살펴보고 설정값을 만들 수 있다.
 
 ```anchor configFromArgs
 def configFromArgs : List String → Option Config
@@ -83,9 +77,7 @@ def configFromArgs : List String → Option Config
 ```
 :::
 
-The {anchorName OldMain}`main` function is a wrapper around an inner worker, called {anchorName OldMain}`dirTree`, that shows the contents of a directory using a configuration.
-Before calling {anchorName OldMain}`dirTree`, {anchorName OldMain}`main` is responsible for processing command-line arguments.
-It must also return the appropriate exit code to the operating system:
+{anchorName OldMain}`main` 함수는 설정에 따라 디렉터리 내용을 보여 주는 내부 함수 {anchorName OldMain}`dirTree`를 감싼다. {anchorName OldMain}`main`은 {anchorName OldMain}`dirTree`를 호출하기 전에 명령줄 인수를 처리한다. 또 운영체제에 알맞은 종료 코드를 반환해야 한다.
 
 ```anchor OldMain
 def main (args : List String) : IO UInt32 := do
@@ -98,18 +90,16 @@ def main (args : List String) : IO UInt32 := do
     IO.eprintln usage
     pure 1
 ```
-{anchorName OldMain}`IO.eprintln` is a version of {anchorName OldShowFile}`IO.println` that outputs to standard error.
+{anchorName OldMain}`IO.eprintln`은 {anchorName OldShowFile}`IO.println`과 같은 일을 하되 표준 오류로 출력한다.
 
-Not all paths should be shown in the directory tree.
-In particular, files named {lit}`.` or {lit}`..` should be skipped, as they are actually features used for navigation rather than files _per se_.
-Of those files that should be shown, there are two kinds: ordinary files and directories:
+디렉터리 트리에 모든 경로를 표시할 필요는 없다. 특히 이름이 {lit}`.`이나 {lit}`..`인 항목은 파일 자체를 나타낸다기보다 디렉터리를 이동할 때 쓰는 장치이므로 건너뛴다. 표시할 항목은 일반 파일과 디렉터리 두 종류다.
 
 ```anchor Entry
 inductive Entry where
   | file : String → Entry
   | dir : String → Entry
 ```
-To determine whether a file should be shown, along with which kind of entry it is, {lit}`doug` uses {anchorName toEntry}`toEntry`:
+{lit}`doug`는 파일을 표시할지, 표시한다면 어떤 종류의 항목인지를 {anchorName toEntry}`toEntry`로 결정한다.
 
 ```anchor toEntry
 def toEntry (path : System.FilePath) : IO (Option Entry) := do
@@ -119,14 +109,9 @@ def toEntry (path : System.FilePath) : IO (Option Entry) := do
   | some name =>
     pure (some (if (← path.isDir) then .dir name else .file name))
 ```
-{anchorName names}`System.FilePath.components` converts a path into a list of path components, splitting the name at directory separators.
-If there is no last component, then the path is the root directory.
-If the last component is a special navigation file ({lit}`.` or {lit}`..`), then the file should be excluded.
-Otherwise, directories and files are wrapped in the corresponding constructors.
+{anchorName names}`System.FilePath.components`는 디렉터리 구분자를 기준으로 경로를 나누어 구성 요소의 리스트로 바꾼다. 마지막 구성 요소가 없으면 루트 디렉터리다. 마지막 구성 요소가 이동을 위한 특수 항목({lit}`.` 또는 {lit}`..`)이면 출력에서 제외한다. 그 밖의 디렉터리나 파일은 각각의 생성자로 감싼다.
 
-Lean's logic has no way to know that directory trees are finite.
-Indeed, some systems allow the construction of circular directory structures.
-Thus, {anchorName OldDirTree}`dirTree` is declared {kw}`partial`:
+Lean의 논리 체계로는 디렉터리 트리가 유한한지 알 수 없다. 실제로 순환하는 디렉터리 구조를 만들 수 있는 시스템도 있다. 따라서 {anchorName OldDirTree}`dirTree`를 {kw}`partial`로 선언한다.
 
 ```anchor OldDirTree
 partial def dirTree (cfg : Config) (path : System.FilePath) : IO Unit := do
@@ -140,17 +125,13 @@ partial def dirTree (cfg : Config) (path : System.FilePath) : IO Unit := do
     doList (contents.qsort dirLT).toList fun d =>
       dirTree newConfig d.path
 ```
-The call to {anchorName OldDirTree}`toEntry` is a {ref "nested-actions"}[nested action]—the parentheses are optional in positions where the arrow couldn't have any other meaning, such as {kw}`match`.
-When the filename doesn't correspond to an entry in the tree (e.g. because it is {lit}`..`), {anchorName OldDirTree}`dirTree` does nothing.
-When the filename points to an ordinary file, {anchorName OldDirTree}`dirTree` calls a helper to show it with the current configuration.
-When the filename points to a directory, it is shown with a helper, and then its contents are recursively shown in a new configuration in which the prefix has been extended to account for being in a new directory.
-The contents of the directory are sorted in order to make the output deterministic, compared according to {anchorName compareEntries'}`dirLT`.
+{anchorName OldDirTree}`toEntry` 호출은 {ref "nested-actions"}[중첩 작업]이다. {kw}`match`처럼 화살표를 다른 뜻으로 해석할 여지가 없는 자리에서는 괄호를 생략해도 된다. 파일 이름이 트리에 표시할 항목에 해당하지 않으면(예를 들어 {lit}`..`이면) {anchorName OldDirTree}`dirTree`는 아무 일도 하지 않는다. 일반 파일이면 {anchorName OldDirTree}`dirTree`는 보조 함수를 호출해 현재 설정대로 파일을 표시한다. 디렉터리이면 보조 함수로 이름을 표시한 뒤, 새 디렉터리에 들어왔다는 표시를 접두 문자열에 더한 설정으로 내용을 재귀적으로 표시한다. 디렉터리 내용은 출력 순서가 일정하도록 {anchorName compareEntries'}`dirLT`로 비교해 정렬한다.
 ```anchor compareEntries'
 def dirLT (e1 : IO.FS.DirEntry) (e2 : IO.FS.DirEntry) : Bool :=
   e1.fileName < e2.fileName
 ```
 
-Showing the names of files and directories is achieved with {anchorName OldShowFile}`showFileName` and {anchorName OldShowFile}`showDirName`:
+파일과 디렉터리 이름은 {anchorName OldShowFile}`showFileName`과 {anchorName OldShowFile}`showDirName`으로 표시한다.
 
 ```anchor OldShowFile
 def showFileName (cfg : Config) (file : String) : IO Unit := do
@@ -159,7 +140,7 @@ def showFileName (cfg : Config) (file : String) : IO Unit := do
 def showDirName (cfg : Config) (dir : String) : IO Unit := do
   IO.println (cfg.dirName dir)
 ```
-Both of these helpers delegate to functions on {anchorName filenames}`Config` that take the ASCII vs Unicode setting into account:
+두 보조 함수는 모두 {anchorName filenames}`Config`에 정의된 함수에 일을 맡긴다. 이 함수들이 ASCII와 유니코드 중 어느 쪽을 쓸지 고려한다.
 
 ```anchor filenames
 def Config.preFile (cfg : Config) :=
@@ -174,15 +155,14 @@ def Config.fileName (cfg : Config) (file : String) : String :=
 def Config.dirName (cfg : Config) (dir : String) : String :=
   s!"{cfg.currentPrefix}{cfg.preFile} {dir}/"
 ```
-Similarly, {anchorName inDirectory}`Config.inDirectory` extends the prefix with a directory marker:
+마찬가지로 {anchorName inDirectory}`Config.inDirectory`는 접두 문자열에 디렉터리 표시를 덧붙인다.
 
 ```anchor inDirectory
 def Config.inDirectory (cfg : Config) : Config :=
   {cfg with currentPrefix := cfg.preDir ++ " " ++ cfg.currentPrefix}
 ```
 
-Iterating an IO action over a list of directory contents is achieved using {anchorName doList}`doList`.
-Because {anchorName doList}`doList` carries out all the actions in a list and does not base control-flow decisions on the values returned by any of the actions, the full power of {anchorName ConfigIO}`Monad` is not necessary, and it will work for any {anchorName doList}`Applicative`:
+디렉터리 내용의 각 항목에 IO 작업을 실행할 때는 {anchorName doList}`doList`를 쓴다. {anchorName doList}`doList`는 리스트에 있는 작업을 모두 실행하며 각 작업의 반환값에 따라 실행 경로를 바꾸지 않는다. 따라서 {anchorName ConfigIO}`Monad`의 표현력까지는 필요 없고 어느 {anchorName doList}`Applicative`에서나 동작한다.
 
 ```anchor doList
 def doList [Applicative f] : List α → (α → f Unit) → f Unit
@@ -193,16 +173,14 @@ def doList [Applicative f] : List α → (α → f Unit) → f Unit
 ```
 
 
-# Using a Custom Monad
+# 사용자 정의 모나드 사용하기
 %%%
 tag := "reader-io-custom-monad"
 %%%
 
-While this implementation of {lit}`doug` works, manually passing the configuration around is verbose and error-prone.
-The type system will not catch it if the wrong configuration is passed downwards, for instance.
-A reader effect ensures that the same configuration is passed to all recursive calls, unless it is manually overridden, and it helps make the code less verbose.
+이렇게 구현한 {lit}`doug`는 잘 동작하지만 설정을 일일이 넘기는 것은 번거롭고 실수하기도 쉽다. 예를 들어 하위 디렉터리에 잘못된 설정을 넘겨도 타입 검사에서는 잡히지 않는다. 리더 효과를 쓰면 명시적으로 바꾸지 않는 한 모든 재귀 호출에 같은 설정이 전달되고 코드도 간결해진다.
 
-To create a version of {anchorName ConfigIO}`IO` that is also a reader of {anchorName ConfigIO}`Config`, first define the type and its {anchorName ConfigIO}`Monad` instance, following the recipe from {ref "custom-environments"}[the evaluator example]:
+{anchorName ConfigIO}`Config`를 읽는 기능도 있는 {anchorName ConfigIO}`IO`를 만들려면 먼저 {ref "custom-environments"}[평가기 예제]에서 쓴 방법대로 타입과 그 {anchorName ConfigIO}`Monad` 인스턴스를 정의한다.
 
 ```anchor ConfigIO
 def ConfigIO (α : Type) : Type :=
@@ -214,43 +192,37 @@ instance : Monad ConfigIO where
     let v ← result cfg
     next v cfg
 ```
-The difference between this {anchorName ConfigIO}`Monad` instance and the one for {anchorName Reader (module := Examples.Monads.Class)}`Reader` is that this one uses {kw}`do`-notation in the {anchorName ConfigIO}`IO` monad as the body of the function that {anchorName ConfigIO}`bind` returns, rather than applying {anchorName ConfigIO}`next` directly to the value returned from {anchorName ConfigIO}`result`.
-Any {anchorName ConfigIO}`IO` effects performed by {anchorName ConfigIO}`result` must occur before {anchorName ConfigIO}`next` is invoked, which is ensured by the {anchorName ConfigIO}`IO` monad's {anchorName ConfigIO}`bind` operator.
-{anchorName ConfigIO}`ConfigIO` is not universe polymorphic because the underlying {anchorName ConfigIO}`IO` type is also not universe polymorphic.
+이 {anchorName ConfigIO}`Monad` 인스턴스가 {anchorName Reader (module := Examples.Monads.Class)}`Reader`의 인스턴스와 다른 점은 {anchorName ConfigIO}`result`이 반환한 값에 {anchorName ConfigIO}`next`를 바로 적용하지 않는다는 것이다. 대신 {anchorName ConfigIO}`bind`가 반환하는 함수의 본문을 {anchorName ConfigIO}`IO` 모나드의 {kw}`do` 표기법으로 쓴다. {anchorName ConfigIO}`result`가 일으키는 {anchorName ConfigIO}`IO` 효과는 모두 {anchorName ConfigIO}`next`를 호출하기 전에 일어나야 한다. {anchorName ConfigIO}`IO` 모나드의 {anchorName ConfigIO}`bind` 연산자가 이 순서를 보장한다. 바탕이 되는 {anchorName ConfigIO}`IO` 타입에 유니버스 다형성이 없으므로 {anchorName ConfigIO}`ConfigIO`에도 없다.
 
-Running a {anchorName ConfigIO}`ConfigIO` action involves transforming it into an {anchorName ConfigIO}`IO` action by providing it with a configuration:
+{anchorName ConfigIO}`ConfigIO` 작업을 실행하려면 설정을 주어 {anchorName ConfigIO}`IO` 작업으로 바꾼다.
 
 ```anchor ConfigIORun
 def ConfigIO.run (action : ConfigIO α) (cfg : Config) : IO α :=
   action cfg
 ```
-This function is not really necessary, as a caller could simply provide the configuration directly.
-However, naming the operation can make it easier to see which parts of the code are intended to run in which monad.
+호출하는 쪽에서 설정을 직접 넘겨도 되므로 이 함수가 꼭 필요한 것은 아니다. 다만 연산에 이름을 붙여 두면 코드의 어느 부분이 어느 모나드에서 실행되어야 하는지 알아보기 쉽다.
 
-The next step is to define a means of accessing the current configuration as part of {anchorName ConfigIO}`ConfigIO`:
+다음으로 {anchorName ConfigIO}`ConfigIO` 작업 안에서 현재 설정을 읽을 방법을 정의한다.
 
 ```anchor currentConfig
 def currentConfig : ConfigIO Config :=
   fun cfg => pure cfg
 ```
-This is just like {anchorName Reader (module := Examples.Monads.Class)}`read` from {ref "custom-environments"}[the evaluator example], except it uses {anchorName ConfigIO}`IO`'s {anchorName ConfigIO}`pure` to return its value rather than doing so directly.
-Because entering a directory modifies the current configuration for the scope of a recursive call, it will be necessary to have a way to override a configuration:
+{ref "custom-environments"}[평가기 예제]의 {anchorName Reader (module := Examples.Monads.Class)}`read`와 거의 같다. 다만 값을 바로 반환하는 대신 {anchorName ConfigIO}`IO`의 {anchorName ConfigIO}`pure`를 쓴다. 새 디렉터리에 들어가면 해당 재귀 호출 동안 현재 설정이 바뀌어야 하므로 설정을 잠시 바꿔 쓸 방법도 필요하다.
 
 ```anchor locally
 def locally (change : Config → Config) (action : ConfigIO α) : ConfigIO α :=
   fun cfg => action (change cfg)
 ```
 
-Much of the code used in {lit}`doug` has no need for configurations, and {lit}`doug` calls ordinary Lean {anchorName ConfigIO}`IO` actions from the standard library that certainly don't need a {anchorName ConfigIO}`Config`.
-Ordinary {anchorName ConfigIO}`IO` actions can be run using {anchorName runIO}`runIO`, which ignores the configuration argument:
+{lit}`doug`의 코드 중에는 설정이 필요 없는 부분이 많다. {lit}`doug`가 호출하는 Lean 표준 라이브러리의 일반 {anchorName ConfigIO}`IO` 작업도 당연히 {anchorName ConfigIO}`Config`를 요구하지 않는다. 일반 {anchorName ConfigIO}`IO` 작업은 설정 인수를 무시하는 {anchorName runIO}`runIO`로 실행할 수 있다.
 
 ```anchor runIO
 def runIO (action : IO α) : ConfigIO α :=
   fun _ => action
 ```
 
-With these components, {anchorName MedShowFileDir}`showFileName` and {anchorName MedShowFileDir}`showDirName` can be updated to take their configuration arguments implicitly through the {anchorName ConfigIO}`ConfigIO` monad.
-They use {ref "nested-actions"}[nested actions] to retrieve the configuration, and {anchorName runIO}`runIO` to actually execute the call to {anchorName MedShowFileDir}`IO.println`:
+이제 {anchorName MedShowFileDir}`showFileName`과 {anchorName MedShowFileDir}`showDirName`을 고쳐 {anchorName ConfigIO}`ConfigIO` 모나드에서 설정을 암시적으로 전달받게 할 수 있다. {ref "nested-actions"}[중첩 작업]으로 설정을 가져오고 {anchorName runIO}`runIO`로 실제 {anchorName MedShowFileDir}`IO.println` 호출을 실행한다.
 
 ```anchor MedShowFileDir
 def showFileName (file : String) : ConfigIO Unit := do
@@ -260,8 +232,7 @@ def showDirName (dir : String) : ConfigIO Unit := do
   runIO (IO.println ((← currentConfig).dirName dir))
 ```
 
-In the new version of {anchorName MedDirTree}`dirTree`, the calls to {anchorName MedDirTree}`toEntry` and {anchorName MedDirTree}`readDir` are wrapped in {anchorName runIO}`runIO`.
-Additionally, instead of building a new configuration and then requiring the programmer to keep track of which one to pass to recursive calls, it uses {anchorName MedDirTree}`locally` to naturally delimit the modified configuration to only a small region of the program, in which it is the _only_ valid configuration:
+새 {anchorName MedDirTree}`dirTree`에서는 {anchorName MedDirTree}`toEntry`와 {anchorName MedDirTree}`readDir` 호출을 {anchorName runIO}`runIO`로 감싼다. 또 새 설정을 만든 뒤 프로그래머가 재귀 호출마다 어느 설정을 넘길지 기억할 필요가 없다. {anchorName MedDirTree}`locally`로 바뀐 설정의 범위를 프로그램의 작은 부분으로 한정하면 그 안에서는 그 설정만 _유효하다_.
 
 ```anchor MedDirTree
 partial def dirTree (path : System.FilePath) : ConfigIO Unit := do
@@ -276,7 +247,7 @@ partial def dirTree (path : System.FilePath) : ConfigIO Unit := do
           dirTree d.path)
 ```
 
-The new version of {anchorName MedMain}`main` uses {anchorName ConfigIORun}`ConfigIO.run` to invoke {anchorName MedMain}`dirTree` with the initial configuration:
+새 {anchorName MedMain}`main`은 {anchorName ConfigIORun}`ConfigIO.run`으로 초기 설정을 넘겨 {anchorName MedMain}`dirTree`를 실행한다.
 
 ```anchor MedMain
 def main (args : List String) : IO UInt32 := do
@@ -290,64 +261,58 @@ def main (args : List String) : IO UInt32 := do
       pure 1
 ```
 
-This custom monad has a number of advantages over passing configurations manually:
+이 사용자 정의 모나드를 쓰면 설정을 직접 전달할 때와 비교해 몇 가지 이점이 있다.
 
- 1. It is easier to ensure that configurations are passed down unchanged, except when changes are desired
- 2. The concern of passing the configuration onwards is more clearly separated from the concern of printing directory contents
- 3. As the program grows, there will be more and more intermediate layers that do nothing with configurations except propagate them, and these layers don't need to be rewritten as the configuration logic changes
+ 1. 의도적으로 바꾸는 경우를 제외하면 설정을 그대로 전달한다는 점을 보장하기 쉽다.
+ 2. 설정을 전달하는 코드와 디렉터리 내용을 출력하는 코드가 더 뚜렷이 나뉜다.
+ 3. 프로그램이 커지면 설정을 다음 단계로 넘기기만 하는 중간 단계도 늘어난다. 설정 처리 방식이 바뀌어도 이런 단계까지 다시 작성할 필요가 없다.
 
-However, there are also some clear downsides:
+반면 뚜렷한 단점도 있다.
 
- 1. As the program evolves and the monad requires more features, each of the basic operators such as {anchorName locally}`locally` and {anchorName currentConfig}`currentConfig` will need to be updated
- 2. Wrapping ordinary {anchorName ConfigIO}`IO` actions in {anchorName runIO}`runIO` is noisy and distracts from the flow of the program
- 3. Writing monads instances by hand is repetitive, and the technique for adding a reader effect to another monad is a design pattern that requires documentation and communication overhead
+ 1. 프로그램이 발전해 모나드에 새 기능이 필요해질 때마다 {anchorName locally}`locally`와 {anchorName currentConfig}`currentConfig` 같은 기본 연산을 하나씩 고쳐야 한다.
+ 2. 일반 {anchorName ConfigIO}`IO` 작업을 일일이 {anchorName runIO}`runIO`로 감싸면 코드가 번잡해 프로그램의 흐름이 잘 보이지 않는다.
+ 3. 모나드 인스턴스를 직접 작성하면 같은 코드를 되풀이하게 된다. 다른 모나드에 리더 효과를 더하는 방식이 하나의 설계 패턴이므로 이를 문서화하고 다른 사람에게 설명하는 수고도 든다.
 
-Using a technique called _monad transformers_, all of these downsides can be addressed.
-A monad transformer takes a monad as an argument and returns a new monad.
-Monad transformers consist of:
- 1. A definition of the transformer itself, which is typically a function from types to types
- 2. A {anchorName ConfigIO}`Monad` instance that assumes the inner type is already a monad
- 3. An operator to “lift” an action from the inner monad to the transformed monad, akin to {anchorName runIO}`runIO`
+_모나드 변환기_를 쓰면 이 단점들을 모두 해결할 수 있다. 모나드 변환기는 모나드를 인수로 받아 새 모나드를 반환한다. 모나드 변환기의 구성 요소는 다음과 같다.
+ 1. 변환기 자체의 정의. 보통 타입을 받아 타입을 반환하는 함수다.
+ 2. 안쪽 타입이 이미 모나드라고 가정하는 {anchorName ConfigIO}`Monad` 인스턴스
+ 3. {anchorName runIO}`runIO`처럼 안쪽 모나드의 작업을 변환된 모나드의 작업으로 ‘올리는’ 연산자
 
-# Adding a Reader to Any Monad
+# 임의의 모나드에 리더 추가하기
 %%%
 tag := "ReaderT"
 %%%
 
-Adding a reader effect to {anchorName ConfigIO}`IO` was accomplished in {anchorName ConfigIO}`ConfigIO` by wrapping {anchorTerm ConfigIO}`IO α` in a function type.
-The Lean standard library contains a function that can do this to _any_ polymorphic type, called {anchorName MyReaderT}`ReaderT`:
+{anchorName ConfigIO}`ConfigIO`에서는 {anchorTerm ConfigIO}`IO α`를 함수 타입으로 감싸서 {anchorName ConfigIO}`IO`에 리더 효과를 더했다. Lean 표준 라이브러리에는 _어떤_ 다형 타입에도 같은 일을 할 수 있는 {anchorName MyReaderT}`ReaderT`라는 함수가 있다.
 
 ```anchor MyReaderT
 def ReaderT (ρ : Type u) (m : Type u → Type v) (α : Type u) :
     Type (max u v) :=
   ρ → m α
 ```
-Its arguments are as follows:
- * {anchorName MyReaderT}`ρ` is the environment that is accessible to the reader
- * {anchorName MyReaderT}`m` is the monad that is being transformed, such as {anchorName ConfigIO}`IO`
- * {anchorName MyReaderT}`α` is the type of values being returned by the monadic computation
-Both {anchorName MyReaderT}`α` and {anchorName MyReaderT}`ρ` are in the same universe because the operator that retrieves the environment in the monad will have type {anchorTerm MyReaderTread}`m ρ`.
+인수는 다음과 같다.
+ * {anchorName MyReaderT}`ρ`는 리더가 읽을 수 있는 환경의 타입이다.
+ * {anchorName MyReaderT}`m`은 {anchorName ConfigIO}`IO`처럼 변환할 모나드다.
+ * {anchorName MyReaderT}`α`는 모나드 계산이 반환하는 값의 타입이다.
+모나드 안에서 환경을 가져오는 연산자의 타입이 {anchorTerm MyReaderTread}`m ρ`이므로 {anchorName MyReaderT}`α`와 {anchorName MyReaderT}`ρ`는 같은 유니버스에 속한다.
 
 :::paragraph
-With {anchorName MyReaderT}`ReaderT`, {anchorName ConfigIO}`ConfigIO` becomes:
+{anchorName MyReaderT}`ReaderT`를 쓰면 {anchorName ConfigIO}`ConfigIO`를 다음처럼 정의할 수 있다.
 
 ```anchor ReaderTConfigIO
 abbrev ConfigIO (α : Type) : Type := ReaderT Config IO α
 ```
-It is an {kw}`abbrev` because {anchorName ReaderTConfigIO}`ReaderT` has many useful features defined in the standard library that a non-reducible definition would hide.
-Rather than taking responsibility for making these work directly for {anchorName ConfigIO}`ConfigIO`, it's easier to simply have {anchorName ReaderTConfigIO}`ConfigIO` behave identically to {anchorTerm ReaderTConfigIO}`ReaderT Config IO`.
+{kw}`abbrev`로 정의한 이유는 표준 라이브러리가 {anchorName ReaderTConfigIO}`ReaderT`에 제공하는 유용한 기능들이 축약할 수 없는 정의 뒤에 가려지기 때문이다. {anchorName ConfigIO}`ConfigIO`에서도 이 기능들을 쓸 수 있게 하나씩 구현하는 것보다 {anchorName ReaderTConfigIO}`ConfigIO`가 {anchorTerm ReaderTConfigIO}`ReaderT Config IO`와 똑같이 동작하게 하는 편이 쉽다.
 :::
 
 :::paragraph
-The manually-written {anchorName currentConfig}`currentConfig` obtained the environment out of the reader.
-This effect can be defined in a generic form for all uses of {anchorName MyReaderTread}`ReaderT`, under the name {anchorName MonadReader}`read`:
+직접 작성했던 {anchorName currentConfig}`currentConfig`는 리더에서 환경을 꺼내는 함수였다. 이 효과를 {anchorName MyReaderTread}`ReaderT`를 쓰는 모든 경우에 맞게 일반화해서 {anchorName MonadReader}`read`라는 이름으로 정의할 수 있다.
 
 ```anchor MyReaderTread
 def read [Monad m] : ReaderT ρ m ρ :=
    fun env => pure env
 ```
-However, not every monad that provides a reader effect is built with {anchorName MyReaderT}`ReaderT`.
-The type class {anchorName MonadReader}`MonadReader` allows any monad to provide a {anchorName MonadReader}`read` operator:
+하지만 리더 효과를 제공하는 모나드를 모두 {anchorName MyReaderT}`ReaderT`로 만드는 것은 아니다. {anchorName MonadReader}`MonadReader` 타입 클래스를 쓰면 어느 모나드라도 {anchorName MonadReader}`read` 연산자를 제공할 수 있다.
 
 ```anchor MonadReader
 class MonadReader (ρ : outParam (Type u)) (m : Type u → Type v) :
@@ -359,10 +324,10 @@ instance [Monad m] : MonadReader ρ (ReaderT ρ m) where
 
 export MonadReader (read)
 ```
-The type {anchorName MonadReader}`ρ` is an output parameter because any given monad typically only provides a single type of environment through a reader, so automatically selecting it when the monad is known makes programs more convenient to write.
+환경의 타입 {anchorName MonadReader}`ρ`는 출력 매개변수다. 보통 한 모나드의 리더는 한 가지 타입의 환경만 제공하므로 모나드를 알 때 그 타입도 자동으로 결정하면 프로그램을 작성하기 편리하다.
 :::
 
-The {anchorName ConfigIO}`Monad` instance for {anchorName MyReaderT}`ReaderT` is essentially the same as the {anchorName ConfigIO}`Monad` instance for {anchorName ConfigIO}`ConfigIO`, except {anchorName ConfigIO}`IO` has been replaced by some arbitrary monad argument {anchorName MonadMyReaderT}`m`:
+{anchorName MyReaderT}`ReaderT`의 {anchorName ConfigIO}`Monad` 인스턴스는 {anchorName ConfigIO}`ConfigIO`의 {anchorName ConfigIO}`Monad` 인스턴스와 본질적으로 같다. {anchorName ConfigIO}`IO` 자리에 임의의 모나드를 나타내는 인수 {anchorName MonadMyReaderT}`m`가 들어간다는 점만 다르다.
 
 ```anchor MonadMyReaderT
 instance [Monad m] : Monad (ReaderT ρ m) where
@@ -373,25 +338,19 @@ instance [Monad m] : Monad (ReaderT ρ m) where
 ```
 
 
-The next step is to eliminate uses of {anchorName runIO}`runIO`.
-When Lean encounters a mismatch in monad types, it automatically attempts to use a type class called {anchorName MyMonadLift}`MonadLift` to transform the actual monad into the expected monad.
-This process is similar to the use of coercions.
-{anchorName MyMonadLift}`MonadLift` is defined as follows:
+다음 단계는 {anchorName runIO}`runIO`를 쓰던 부분을 없애는 것이다. Lean은 모나드 타입이 일치하지 않으면 {anchorName MyMonadLift}`MonadLift`라는 타입 클래스로 실제 모나드를 기대하는 모나드로 자동 변환하려고 시도한다. 강제 변환과 비슷한 과정이다. {anchorName MyMonadLift}`MonadLift`의 정의는 다음과 같다.
 
 ```anchor MyMonadLift
 class MonadLift (m : Type u → Type v) (n : Type u → Type w) where
   monadLift : {α : Type u} → m α → n α
 ```
-The method {anchorName MyMonadLift}`monadLift` translates from the monad {anchorName MyMonadLift}`m` to the monad {anchorName MyMonadLift}`n`.
-The process is called “lifting” because it takes an action in the embedded monad and makes it into an action in the surrounding monad.
-In this case, it will be used to “lift” from {anchorName ConfigIO}`IO` to {anchorTerm ReaderTConfigIO}`ReaderT Config IO`, though the instance works for _any_ inner monad {anchorName MonadLiftReaderT}`m`:
+{anchorName MyMonadLift}`monadLift` 메서드는 {anchorName MyMonadLift}`m` 모나드의 작업을 {anchorName MyMonadLift}`n` 모나드의 작업으로 바꾼다. 안쪽 모나드의 작업을 바깥 모나드로 올린다는 뜻에서 이 과정을 *리프팅*(lifting)이라고 한다. 이 예에서는 {anchorName ConfigIO}`IO`에서 {anchorTerm ReaderTConfigIO}`ReaderT Config IO`로 올리는 데 쓰지만 이 인스턴스는 안쪽에 _어떤_ 모나드 {anchorName MonadLiftReaderT}`m`가 있어도 동작한다.
 
 ```anchor MonadLiftReaderT
 instance : MonadLift m (ReaderT ρ m) where
   monadLift action := fun _ => action
 ```
-The implementation of {anchorName MonadLiftReaderT}`monadLift` is very similar to that of {anchorName runIO}`runIO`.
-Indeed, it is enough to define {anchorName showFileAndDir}`showFileName` and {anchorName showFileAndDir}`showDirName` without using {anchorName runIO}`runIO`:
+{anchorName MonadLiftReaderT}`monadLift`의 구현은 {anchorName runIO}`runIO`과 매우 비슷하다. 이것만으로도 {anchorName runIO}`runIO`를 쓰지 않고 {anchorName showFileAndDir}`showFileName`과 {anchorName showFileAndDir}`showDirName`을 정의하기에 충분하다.
 
 ```anchor showFileAndDir
 def showFileName (file : String) : ConfigIO Unit := do
@@ -401,21 +360,18 @@ def showDirName (dir : String) : ConfigIO Unit := do
   IO.println s!"{(← read).currentPrefix} {dir}/"
 ```
 
-One final operation from the original {anchorName ConfigIO}`ConfigIO` remains to be translated to a use of {anchorName MyReaderT}`ReaderT`: {anchorName locally}`locally`.
-The definition can be translated directly to {anchorName MyReaderT}`ReaderT`, but the Lean standard library provides a more general version.
-The standard version is called {anchorName MyMonadWithReader}`withReader`, and it is part of a type class called {anchorName MyMonadWithReader}`MonadWithReader`:
+기존 {anchorName ConfigIO}`ConfigIO`에서 {anchorName MyReaderT}`ReaderT`를 쓰는 형태로 바꿔야 할 연산이 하나 더 있다. 바로 {anchorName locally}`locally`다. 그 정의를 {anchorName MyReaderT}`ReaderT`에 맞게 그대로 바꿀 수도 있지만 Lean 표준 라이브러리는 더 일반적인 버전을 제공한다. 표준 버전의 이름은 {anchorName MyMonadWithReader}`withReader`이고 {anchorName MyMonadWithReader}`MonadWithReader`라는 타입 클래스에 속한다.
 
 ```anchor MyMonadWithReader
 class MonadWithReader (ρ : outParam (Type u)) (m : Type u → Type v) where
   withReader {α : Type u} : (ρ → ρ) → m α → m α
 ```
-Just as in {anchorName MonadReader}`MonadReader`, the environment {anchorName MyMonadWithReader}`ρ` is an {anchorName MyMonadWithReader}`outParam`.
-The {anchorName exportWithReader}`withReader` operation is exported, so that it doesn't need to be written with the type class name before it:
+{anchorName MonadReader}`MonadReader`에서처럼 환경 {anchorName MyMonadWithReader}`ρ`는 {anchorName MyMonadWithReader}`outParam`이다. {anchorName exportWithReader}`withReader` 연산은 클래스 이름을 앞에 붙이지 않고도 쓸 수 있도록 내보낸다.
 
 ```anchor exportWithReader
 export MonadWithReader (withReader)
 ```
-The instance for {anchorName ReaderTWithReader}`ReaderT` is essentially the same as the definition of {anchorName locally}`locally`:
+{anchorName ReaderTWithReader}`ReaderT`의 인스턴스는 {anchorName locally}`locally`의 정의와 본질적으로 같다.
 
 ```anchor ReaderTWithReader
 instance : MonadWithReader ρ (ReaderT ρ m) where
@@ -423,7 +379,7 @@ instance : MonadWithReader ρ (ReaderT ρ m) where
     fun cfg => action (change cfg)
 ```
 
-With these definitions in place, the new version of {anchorName readerTDirTree}`dirTree` can be written:
+이 정의들을 갖추면 새 {anchorName readerTDirTree}`dirTree`를 작성할 수 있다.
 
 ```anchor readerTDirTree
 partial def dirTree (path : System.FilePath) : ConfigIO Unit := do
@@ -437,34 +393,26 @@ partial def dirTree (path : System.FilePath) : ConfigIO Unit := do
         (doList (contents.qsort dirLT).toList fun d =>
           dirTree d.path)
 ```
-Aside from replacing {anchorName locally}`locally` with {anchorName readerTDirTree}`withReader`, it is the same as before.
+{anchorName locally}`locally`를 {anchorName readerTDirTree}`withReader`로 바꾼 것 외에는 앞의 코드와 같다.
 
 
-Replacing the custom {anchorName ConfigIO}`ConfigIO` type with {anchorName MonadMyReaderT}`ReaderT` did not save a large number of lines of code in this section.
-However, rewriting the code using components from the standard library does have long-term benefits.
-First, readers who know about {anchorName MyReaderT}`ReaderT` don't need to take time to understand the {anchorName ConfigIO}`Monad` instance for {anchorName ConfigIO}`ConfigIO`, working backwards to the meaning of monad itself.
-Instead, they can be confident in their initial understanding.
-Next, adding further effects to the monad (such as a state effect to count the files in each directory and display a count at the end) requires far fewer changes to the code, because the monad transformers and {anchorName MonadLiftReaderT}`MonadLift` instances provided in the library work well together.
-Finally, using a set of type classes included in the standard library, polymorphic code can be written in such a way that it can work with a variety of monads without having to care about details like the order in which the monad transformers were applied.
-Just as some functions work in any monad, others can work in any monad that provides a certain type of state, or a certain type of exceptions, without having to specifically describe the _way_ in which a particular concrete monad provides the state or exceptions.
+이 절에서는 직접 정의한 {anchorName ConfigIO}`ConfigIO` 타입을 {anchorName MonadMyReaderT}`ReaderT`로 바꾸어도 코드 줄 수가 크게 줄지는 않았다. 하지만 표준 라이브러리의 구성 요소로 코드를 고쳐 쓰면 장기적인 이점이 있다. 첫째, {anchorName MyReaderT}`ReaderT`를 아는 독자는 {anchorName ConfigIO}`ConfigIO`의 {anchorName ConfigIO}`Monad` 인스턴스를 분석해 모나드의 의미부터 거꾸로 추론할 필요가 없다. 이미 아는 대로 이해하면 된다. 둘째, 각 디렉터리의 파일 수를 세서 마지막에 출력하는 상태 효과처럼 모나드에 새 효과를 더할 때 수정할 코드가 훨씬 적다. 라이브러리의 모나드 변환기와 {anchorName MonadLiftReaderT}`MonadLift` 인스턴스가 잘 어울리기 때문이다. 마지막으로 표준 라이브러리의 타입 클래스들을 이용하면 변환기의 적용 순서 같은 세부 사항을 몰라도 여러 모나드에서 동작하는 다형 코드를 작성할 수 있다. 어떤 함수는 어느 모나드에서나 동작한다. 그와 마찬가지로, 구체적인 모나드가 상태나 예외를 _어떻게_ 제공하는지는 명시하지 않고 특정 타입의 상태나 예외를 제공하는 모든 모나드에서 동작하는 함수도 작성할 수 있다.
 
-# Exercises
+# 연습문제
 %%%
 tag := "reader-io-exercises"
 %%%
 
-## Controlling the Display of Dotfiles
+## 점으로 시작하는 파일의 표시 여부 정하기
 %%%
-tag := none
-%%%
-
-Files whose names begin with a dot character ({lit}`'.'`) typically represent files that should usually be hidden, such as source-control metadata and configuration files.
-Modify {lit}`doug` with an option to show or hide filenames that begin with a dot.
-This option should be controlled with a {lit}`-a` command-line option.
-
-## Starting Directory as Argument
-%%%
-tag := none
+tag := "Functional-Programming-in-Lean--Monad-Transformers--Combining-IO-and-Reader--Exercises--Controlling-the-Display-of-Dotfiles"
 %%%
 
-Modify {lit}`doug` so that it takes a starting directory as an additional command-line argument.
+이름이 점({lit}`'.'`)으로 시작하는 파일은 버전 관리 메타데이터나 설정 파일처럼 평소에는 숨겨 두는 파일인 경우가 많다. 이름이 점으로 시작하는 파일을 표시하거나 숨길 수 있도록 {lit}`doug`를 수정하라. 명령줄 옵션 {lit}`-a`로 표시 여부를 정하게 하라.
+
+## 시작 디렉터리를 인수로 받기
+%%%
+tag := "Functional-Programming-in-Lean--Monad-Transformers--Combining-IO-and-Reader--Exercises--Starting-Directory-as-Argument"
+%%%
+
+시작 디렉터리를 명령줄 인수로 하나 더 받도록 {lit}`doug`를 수정하라.

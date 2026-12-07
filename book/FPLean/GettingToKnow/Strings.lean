@@ -14,18 +14,19 @@ set_option verso.exampleProject "../examples"
 
 set_option verso.exampleModule "Examples.Strings"
 
-#doc (Manual) "Characters, Strings, and Slices" =>
+#doc (Manual) "문자, 문자열, 슬라이스" =>
 %%%
+file := "Characters___-Strings___-and-Slices"
 tag := "chars-strings-slices"
 %%%
 
-In Lean, strings contain Unicode text.
-Specifically, they are sequences of characters, and characters are Unicode code points.
-Strings are written in double quotes, and individual characters are written in single quotes.
-The type of strings is {anchorName names}`String` and the type of characters is {anchorName names}`Char`.
+Lean에서 문자열은 유니코드 텍스트를 담는다.
+구체적으로 문자열은 *문자*(character)를 순서대로 나열한 것이며, 각 문자는 유니코드 코드 포인트 하나에 해당한다.
+문자열은 큰따옴표 안에, 개별 문자는 작은따옴표 안에 적는다.
+문자열의 타입은 {anchorName names}`String`이고 문자의 타입은 {anchorName names}`Char`이다.
 
 :::paragraph
-Strings can be appended with the {anchorTerm helloWorld}`++` operator:
+문자열은 {anchorTerm helloWorld}`++` 연산자로 이어 붙일 수 있다.
 ```anchor helloWorld
 #eval "Hello, " ++ "world"
 ```
@@ -33,7 +34,7 @@ Strings can be appended with the {anchorTerm helloWorld}`++` operator:
 "Hello, world"
 ```
 
-A character can be added to the end of a string using {anchorName pushExplicit}`String.push`:
+문자열 끝에 문자 하나를 붙이려면 {anchorName pushExplicit}`String.push`를 쓴다.
 ```anchor pushExplicit
 #eval String.push "Hello" '!'
 ```
@@ -41,7 +42,7 @@ A character can be added to the end of a string using {anchorName pushExplicit}`
 "Hello!"
 ```
 
-This function can also be called using the {ref "behind-the-scenes"}[dot notation] that is used with structure accessors:
+구조체의 접근 함수에 쓰던 {ref "behind-the-scenes"}[점 표기법]으로도 이 함수를 호출할 수 있다.
 ```anchor push
 #eval "Hello".push '!'
 ```
@@ -51,75 +52,76 @@ This function can also be called using the {ref "behind-the-scenes"}[dot notatio
 :::
 
 
-# Slices
+# 슬라이스
 %%%
 tag := "string-slices"
 %%%
 
-Strings are represented by their UTF-8 encoding as an array of bytes paired with a cached character count.
-This means that removing even a single character from a string can result in copying the remaining characters to a new string.
+Lean은 문자열을 UTF-8로 인코딩한 바이트 배열과 미리 세어 둔 문자 개수로 표현한다.
+따라서 문자열에서 문자 하나만 지워도 나머지 문자를 새 문자열에 복사해야 할 수 있다.
 
-To allow string-processing code to be written from small, composable pieces, many string operations return {deftech}_string slices_, which are regions of some other string.
-String slices have the type {anchorName names}`String.Slice`.
-A slice contains a reference to a string along with the start and end positions of the slice, and multiple slices can share the same string.
-Operations such as dropping prefixes of strings return slices rather than allocating new strings, and large parts of the string API are also implemented for slices.
+문자열 처리 코드를 작은 연산의 조합으로 작성할 수 있도록, 많은 문자열 연산이 기존 문자열의 한 구간인 {termAnchor "--tech-term-string-slices"}[]{deftech (key := "string slice")}[*문자열 슬라이스*](string slice)를 반환한다.
+문자열 슬라이스의 타입은 {anchorName names}`String.Slice`다.
+슬라이스는 문자열에 대한 참조와 구간의 시작 및 끝 위치를 담는다. 여러 슬라이스가 같은 문자열을 공유할 수 있다.
+문자열의 앞부분을 잘라 내는 등의 연산은 새 문자열을 할당하지 않고 슬라이스를 반환한다. 문자열 API의 상당 부분은 슬라이스에도 구현되어 있다.
 
-Operations that return slices include {anchorName names}`String.trimAscii`, which returns a slice that drops leading and trailing space, tab, newline, and carriage return characters from a string; {anchorName names}`String.drop` and {anchorName names}`String.dropEnd`, which drop the specified number of characters from the start or end of a string; and {anchorName names}`String.dropWhile` and {anchorName names}`String.dropEndWhile`, which respectively remove all the characters that match a pattern from the beginning or end of a string.
-The patterns used to search in strings are distinct from those used for {ref "pattern-matching"}[pattern matching]; in the string API, they are function arguments that specify characters or specific substrings to match.
-The string slice API includes all the slice-producing string functions as well, which makes it possible to write string manipulations as a series of incremental steps without risking intermediate string copying.
+슬라이스를 반환하는 연산 중 {anchorName names}`String.trimAscii`는 문자열 양 끝에서 공백, 탭, 줄바꿈, 캐리지 리턴 문자를 제거한 구간을 반환한다.
+{anchorName names}`String.drop`과 {anchorName names}`String.dropEnd`는 각각 문자열의 앞이나 뒤에서 지정한 개수만큼 문자를 제거하고, {anchorName names}`String.dropWhile`과 {anchorName names}`String.dropEndWhile`는 각각 문자열의 앞이나 뒤에서 패턴과 일치하는 동안 문자를 모두 제거한다.
+여기서 문자열 검색에 쓰는 패턴은 {ref "pattern-matching"}[패턴 매칭]에 쓰는 패턴과 다르다. 문자열 API에서 패턴은 찾으려는 문자나 부분 문자열을 지정하는 함수 인수다.
+슬라이스를 만드는 문자열 함수는 슬라이스 API에서도 모두 쓸 수 있다. 따라서 문자열 연산을 여러 단계로 나누어 작성해도 중간 결과를 문자열로 복사할 필요가 없다.
 
 :::paragraph
-This code removes characters from the beginning and end of a string without allocating an intermediate string:
+다음 코드는 중간 문자열을 할당하지 않고 문자열의 앞뒤에서 문자를 제거한다.
 ```anchor copy
 #eval (("small tortoiseshell".drop 6).dropEnd 5).copy
 ```
 ```anchorInfo copy
 "tortoise"
 ```
-The function {anchorName names}`String.Slice.copy` returns a copy of the region of the underlying string that the slice indicates.
-The initial call to {anchorName names}`String.drop` returns a slice, and the call to {anchorName names}`String.Slice.dropEnd` returns an adjusted slice.
-The final call to {anchorName copy}`copy` creates a string once more.
+{anchorName names}`String.Slice.copy`는 원래 문자열에서 슬라이스가 가리키는 구간을 복사해 반환한다.
+처음에 {anchorName names}`String.drop`을 호출하면 슬라이스가 나오고, 이어서 {anchorName names}`String.Slice.dropEnd`를 호출하면 범위를 조정한 슬라이스가 나온다.
+마지막으로 {anchorName copy}`copy`를 호출할 때 다시 문자열을 만든다.
 :::
 
-Unlike strings, slices do not cache a character count.
-Because the UTF-8 encoding of characters may occupy multiple bytes, there's no efficient way to check the length of a string slice.
-However, checking whether it is empty can be accomplished with {anchorName names}`String.Slice.isEmpty`.
+문자열과 달리 슬라이스는 문자 개수를 미리 저장해 두지 않는다.
+UTF-8로 인코딩한 문자 하나가 여러 바이트를 차지할 수 있으므로 문자열 슬라이스의 길이를 효율적으로 구할 방법은 없다.
+다만 슬라이스가 비었는지는 {anchorName names}`String.Slice.isEmpty`로 확인할 수 있다.
 
-# Matching
+# 문자열에서 패턴 찾기
 %%%
 tag := "string-matching"
 %%%
 
 
-Functions that match parts of strings, such as {anchorName names}`String.dropWhile` and {anchorName names}`String.dropEndWhile`, are overloaded.
-They can be called with a variety of different _patterns_, each of which matches substrings in its own way.
+{anchorName names}`String.dropWhile`이나 {anchorName names}`String.dropEndWhile`처럼 문자열의 일부가 패턴과 일치하는지 검사하는 함수는 오버로딩되어 있다.
+따라서 여러 종류의 _패턴_으로 호출할 수 있으며, 어떤 부분 문자열이 일치하는지는 패턴의 종류에 따라 달라진다.
 
 :::paragraph
-The pattern can be a character, in which case runs of the character are removed:
+패턴이 문자 하나이면 그 문자가 연달아 나오는 구간을 제거한다.
 ```anchor dropEndWhileChar
 #eval "red admiral".dropEndWhile 'l'
 ```
 ```anchorInfo dropEndWhileChar
 red admira
 ```
-The output is not in quotes because it is a string slice, and string slices are displayed without surrounding quotes.
-The pattern may also be a string, in which case runs of the complete string are removed:
+출력에 따옴표가 없는 까닭은 결과가 문자열 슬라이스이기 때문이다. 슬라이스는 양쪽에 따옴표를 붙이지 않고 표시한다.
+패턴으로 문자열을 쓸 수도 있다. 이때는 해당 문자열 전체가 연달아 나오는 구간을 제거한다.
 ```anchor dropWhileString
 #eval "the the butterfly".dropWhile "the "
 ```
 ```anchorInfo dropWhileString
 butterfly
 ```
-Incomplete matches are not removed:
+일부만 일치하면 제거하지 않는다.
 ```anchor dropWhileString2
 #eval ("a gray grayling".drop 2).dropWhile "gray "
 ```
 ```anchorInfo dropWhileString2
 grayling
 ```
-The pattern may also be a function that returns {anchorName names}`true` or {anchorName names}`false`.
-Characters are removed until the function returns {anchorName names}`false`.
-The slice is converted to a string in order to illustrate that the trailing space remains:
+{anchorName names}`true`나 {anchorName names}`false`를 반환하는 함수도 패턴이 될 수 있다.
+함수가 {anchorName names}`false`를 반환할 때까지 문자를 제거한다.
+다음 예에서는 끝의 공백이 남아 있음을 보여 주려고 슬라이스를 문자열로 변환했다.
 ```anchor dropEndWhileFun
 #eval ("red admiral".dropEndWhile Char.isAlpha).copy
 ```
@@ -129,16 +131,16 @@ The slice is converted to a string in order to illustrate that the trailing spac
 :::
 
 
-# Messages You May Meet
+# 마주칠 수 있는 메시지
 %%%
 tag := "string-messages-you-may-meet"
 %%%
 
-The overloaded string-matching functions are implemented using features that are explained later in the book, namely {ref "type-classes"}[type classes] and {ref "dependent-types"}[dependent types].
-There are two error messages in particular that are useful to learn to read before learning about those features of Lean.
+문자열에서 패턴을 찾는 함수의 오버로딩에는 이 책 뒤에서 배울 {ref "type-classes"}[타입 클래스]와 {ref "dependent-types"}[의존 타입]을 쓴다.
+이 기능들을 배우기 전이라도 다음 두 오류 메시지는 읽는 법을 알아 두면 좋다.
 
 :::paragraph
-Calling the functions without a pattern results in an error:
+패턴을 전달하지 않고 함수를 호출하면 오류가 난다.
 ```anchor dropEndWhileNoArg
 #eval "red admiral".dropEndWhile
 ```
@@ -148,13 +150,12 @@ don't know how to synthesize implicit argument `ρ`
 context:
 ⊢ Type
 ```
-This error is stating that Lean can't determine which pattern type to use, because no pattern was provided.
-It can be fixed by providing a pattern.
+패턴을 주지 않아 Lean이 어떤 패턴 타입을 쓸지 결정할 수 없다는 뜻이다. 패턴을 전달하면 해결된다.
 :::
 
 
 :::paragraph
-When the functions are called with an argument that isn't a valid pattern, there is a compile-time error:
+유효한 패턴이 될 수 없는 인수로 호출하면 컴파일 오류가 난다.
 ```anchor dropEndWhileListArg
 #eval "12345abcde".dropEndWhile [12]
 ```
@@ -164,6 +165,6 @@ failed to synthesize instance of type class
 
 Hint: Type class instance resolution failures can be inspected with the `set_option trace.Meta.synthInstance true` command.
 ```
-This error message means that {anchorName names}`String.dropEndWhile` is not overloaded for the pattern {anchorTerm dropEndWhileListArg}`[12]`.
-It can be fixed by providing a meaningful pattern, such as a function, character, or string.
+{anchorTerm dropEndWhileListArg}`[12]` 패턴에 대해서는 {anchorName names}`String.dropEndWhile`의 오버로딩이 정의되어 있지 않다는 뜻이다.
+함수, 문자, 문자열처럼 유효한 패턴을 전달하면 해결된다.
 :::

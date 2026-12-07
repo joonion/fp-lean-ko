@@ -111,7 +111,7 @@ variable [LawfulMonad m]
 equational steps  {{{ OptionTFirstLaw }}}
 -- ANCHOR: OptionTFirstLaw
 bind (pure v) f
-={ /-- Unfolding the definitions of `bind` and `pure` -/
+={ /-- `bind`와 `pure`의 정의를 펼친다. -/
    by simp [bind, pure, OptionT.mk]
 }=
 OptionT.mk do
@@ -119,7 +119,7 @@ OptionT.mk do
   | none => pure none
   | some x => f x
 ={
-/-- Desugaring nested action syntax -/
+/-- 중첩된 동작의 표기를 풀어 쓴다. -/
 }=
 OptionT.mk do
   let y ← pure (some v)
@@ -127,7 +127,7 @@ OptionT.mk do
   | none => pure none
   | some x => f x
 ={
-/-- Desugaring `do`-notation -/
+/-- `do` 표기법을 풀어 쓴다. -/
 by simp only [bind_pure, pure_bind]
 }=
 OptionT.mk
@@ -136,7 +136,7 @@ OptionT.mk
     | none => pure none
     | some x => f x)
 ={
-  /-- Using the first monad rule for `m` -/
+  /-- `m`에 첫 번째 모나드 법칙을 적용한다. -/
   by simp [LawfulMonad.pure_bind (m := m)]
 }=
 OptionT.mk
@@ -144,11 +144,11 @@ OptionT.mk
    | none => pure none
    | some x => f x)
 ={
-/-- Reduce `match` -/
+/-- `match` 식을 축약한다. -/
 }=
 OptionT.mk (f v)
 ={
-/-- Definition of `OptionT.mk` -/
+/-- `OptionT.mk`의 정의를 사용한다. -/
 }=
 f v
 -- ANCHOR_END: OptionTFirstLaw

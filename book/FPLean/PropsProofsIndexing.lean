@@ -13,22 +13,23 @@ set_option verso.exampleModule "Examples.Props"
 
 set_option pp.rawOnError true
 
-#doc (Manual) "Interlude: Propositions, Proofs, and Indexing" =>
+#doc (Manual) "막간: 명제, 증명, 인덱스로 원소 찾기" =>
 %%%
+file := "Interlude___-Propositions___-Proofs___-and-Indexing"
 tag := "props-proofs-indexing"
 number := false
 htmlSplit := .never
 %%%
 
-Like many languages, Lean uses square brackets for indexing into arrays and lists.
-For instance, if {moduleTerm}`woodlandCritters` is defined as follows:
+여러 언어에서처럼 Lean에서도 대괄호 안에 *인덱스*(index)를 적어 배열이나 리스트의 원소를 찾는다.
+예를 들어 {moduleTerm}`woodlandCritters`를 다음처럼 정의하면
 
 ```anchor woodlandCritters
 def woodlandCritters : List String :=
   ["hedgehog", "deer", "snail"]
 ```
 
-then the individual components can be extracted:
+각 원소를 다음과 같이 꺼낼 수 있다.
 
 ```anchor animals
 def hedgehog := woodlandCritters[0]
@@ -36,7 +37,7 @@ def deer := woodlandCritters[1]
 def snail := woodlandCritters[2]
 ```
 
-However, attempting to extract the fourth element results in a compile-time error, rather than a run-time error:
+그런데 네 번째 원소를 꺼내려 하면 실행하기도 전에 컴파일 오류가 난다.
 
 ```anchor outOfBounds
 def oops := woodlandCritters[3]
@@ -51,63 +52,62 @@ failed to prove index is valid, possible solutions:
 ⊢ 3 < woodlandCritters.length
 ```
 
-This error message is saying Lean tried to automatically mathematically prove that {moduleTerm}`3 < woodlandCritters.length` (i.e. {moduleTerm}`3 < List.length woodlandCritters`), which would mean that the lookup was safe, but that it could not do so.
-Out-of-bounds errors are a common class of bugs, and Lean uses its dual nature as a programming language and a theorem prover to rule out as many as possible.
+이 메시지는 Lean이 원소에 안전하게 접근할 수 있는지 확인하려고 {moduleTerm}`3 < woodlandCritters.length`(즉 {moduleTerm}`3 < List.length woodlandCritters`)을 수학적으로 증명하려 했지만 자동으로 증명할 수 없었다는 뜻이다.
+범위 밖의 원소에 접근하는 일은 흔한 버그다. Lean은 프로그래밍 언어이자 정리 증명기라는 특성을 활용해 이런 오류를 최대한 막는다.
 
-Understanding how this works requires an understanding of three key ideas: propositions, proofs, and tactics.
+어떻게 이런 검사가 가능한지 이해하려면 명제, 증명, 택틱이라는 세 개념을 알아야 한다.
 
-# Propositions and Proofs
+# 명제와 증명
 %%%
 tag := "propositions-and-proofs"
 %%%
 
-A _proposition_ is a statement that can be true or false.
-All of the following English sentences are propositions:
+*명제*(proposition)는 참이나 거짓을 따질 수 있는 진술이다.
+다음은 모두 명제다.
 
  * $`1 + 1 = 2`
- * Addition is commutative.
- * There are infinitely many prime numbers.
+ * 덧셈은 교환법칙을 만족한다.
+ * 소수는 무한히 많다.
  * $`1 + 1 = 15`
- * Paris is the capital of France.
- * Buenos Aires is the capital of South Korea.
- * All birds can fly.
+ * 파리는 프랑스의 수도다.
+ * 부에노스아이레스는 대한민국의 수도다.
+ * 모든 새는 날 수 있다.
 
-On the other hand, nonsense statements are not propositions.
-Despite being grammatical, none of the following are propositions:
+반면 뜻이 통하지 않는 진술은 명제가 아니다.
+다음 문장들은 문법에 맞더라도 어느 것도 명제가 아니다.
 
- * 1 + green = ice cream
- * All capital cities are prime numbers.
- * At least one gorg is a fleep.
+ * 1 + 초록색 = 아이스크림
+ * 모든 수도는 소수다.
+ * 적어도 하나의 고르그는 플리프다.
 
-Propositions come in two varieties: those that are purely mathematical, relying only on our definitions of concepts, and those that are facts about the world.
-Theorem provers like Lean are concerned with the former category, and have nothing to say about the flight capabilities of penguins or the legal status of cities.
+명제에는 두 종류가 있다. 개념을 어떻게 정의했는지에만 의존하는 순수 수학 명제가 있고, 현실 세계의 사실에 관한 명제가 있다.
+Lean 같은 정리 증명기가 다루는 것은 전자다. 펭귄이 날 수 있는지, 어떤 도시의 법적 지위가 무엇인지는 정리 증명기가 답할 문제가 아니다.
 
-A _proof_ is a convincing argument that a proposition is true.
-For mathematical propositions, these arguments make use of the definitions of the concepts that are involved as well as the rules of logical argumentation.
-Most proofs are written for people to understand, and leave out many tedious details.
-Computer-aided theorem provers like Lean are designed to allow mathematicians to write proofs while omitting many details, and it is the software's responsibility to fill in the missing explicit steps.
-These steps can be mechanically checked.
-This decreases the likelihood of oversights or mistakes.
+*증명*(proof)은 명제가 참임을 납득시키는 논증이다.
+수학 명제를 증명할 때는 관련 개념의 정의와 논리적 추론 규칙을 이용한다.
+대부분의 증명은 사람이 읽고 이해하도록 쓰기 때문에 번거로운 세부 단계는 많이 생략한다.
+Lean 같은 컴퓨터 지원 정리 증명기는 수학자가 세부 단계를 상당 부분 생략하고도 증명을 작성할 수 있도록 설계했다. 빠진 단계를 명시적으로 채워 넣는 일은 소프트웨어의 몫이다.
+이렇게 채워 넣은 단계는 기계적으로 검사할 수 있으므로 미처 보지 못한 빈틈이나 실수가 남을 가능성이 줄어든다.
 
-In Lean, a program's type describes the ways it can be interacted with.
-For instance, a program of type {moduleTerm}`Nat → List String` is a function that takes a {moduleTerm}`Nat` argument and produces a list of strings.
-In other words, each type specifies what counts as a program with that type.
+Lean에서 프로그램의 타입은 그 프로그램을 어떻게 사용할 수 있는지 알려 준다.
+예를 들어 {moduleTerm}`Nat → List String` 타입의 프로그램은 {moduleTerm}`Nat`을 인수로 받아 문자열 리스트를 만드는 함수다.
+달리 말해 각 타입은 무엇이 그 타입에 속하는 프로그램인지 정한다.
 
-In Lean, propositions are in fact types.
-They specify what counts as evidence that the statement is true.
-The proposition is proved by providing this evidence, which is checked by Lean.
-On the other hand, if the proposition is false, then it will be impossible to construct this evidence.
+Lean에서는 명제도 타입이다.
+명제는 그 진술이 참이라는 *증거*(evidence)로 무엇을 인정할지 정한다.
+이런 증거를 제시하고 Lean이 검사하면 명제가 증명된다.
+반대로 명제가 거짓이면 그런 증거를 구성할 수 없다.
 
-For example, the proposition $`1 + 1 = 2` can be written directly in Lean.
-The evidence for this proposition is the constructor {moduleTerm}`rfl`, which is short for _reflexivity_.
-In mathematics, a relation is _reflexive_ if every element is related to itself; this is a basic requirement in order to have a sensible notion of equality.
-Because {moduleTerm}`1 + 1` computes to {moduleTerm}`2`, they are really the same thing:
+예를 들어 명제 $`1 + 1 = 2`는 Lean에 그대로 적을 수 있다.
+그 증거는 *반사성*(reflexivity)의 이름을 줄여 쓴 생성자 {moduleTerm}`rfl`이다.
+수학에서 모든 원소가 자기 자신과 관계를 맺으면 그 관계가 _반사적_이라고 한다. 두 대상이 같다는 관계라면 당연히 갖추어야 할 기본 성질이다.
+{moduleTerm}`1 + 1`을 계산하면 {moduleTerm}`2`가 되므로 두 식은 실은 같다.
 
 ```anchor onePlusOneIsTwo
 def onePlusOneIsTwo : 1 + 1 = 2 := rfl
 ```
 
-On the other hand, {moduleTerm}`rfl` does not prove the false proposition $`1 + 1 = 15`:
+반면 {moduleTerm}`rfl`로 거짓 명제 $`1 + 1 = 15`를 증명할 수는 없다.
 
 ```anchor onePlusOneIsFifteen
 def onePlusOneIsFifteen : 1 + 1 = 15 := rfl
@@ -122,18 +122,18 @@ but is expected to have type
   1 + 1 = 15
 ```
 
-This error message indicates that {moduleTerm}`rfl` can prove that two expressions are equal when both sides of the equality statement are already the same number.
-Because {moduleTerm}`1 + 1` evaluates directly to {moduleTerm}`2`, they are considered to be the same, which allows {moduleTerm}`onePlusOneIsTwo` to be accepted.
-Just as {moduleTerm}`Type` describes types such as {moduleTerm}`Nat`, {moduleTerm}`String`, and {moduleTerm}`List (Nat × String × (Int → Float))` that represent data structures and functions, {moduleTerm}`Prop` describes propositions.
+이 오류 메시지는 등식 양변이 이미 같은 수일 때 {moduleTerm}`rfl`로 두 식이 같음을 증명할 수 있다는 뜻이다.
+{moduleTerm}`1 + 1`은 평가하면 곧바로 {moduleTerm}`2`가 되므로 두 식을 같은 것으로 취급한다. 그래서 Lean이 {moduleTerm}`onePlusOneIsTwo`를 받아들인다.
+{moduleTerm}`Type`가 {moduleTerm}`Nat`, {moduleTerm}`String`, {moduleTerm}`List (Nat × String × (Int → Float))`처럼 자료구조나 함수를 나타내는 타입들의 타입이듯이, {moduleTerm}`Prop`은 명제들의 타입이다.
 
-When a proposition has been proven, it is called a _theorem_.
-In Lean, it is conventional to declare theorems with the {kw}`theorem` keyword instead of {kw}`def`.
-This helps readers see which declarations are intended to be read as mathematical proofs, and which are definitions.
-Generally speaking, with a proof, what matters is that there is evidence that a proposition is true, but it's not particularly important _which_ evidence was provided.
-With definitions, on the other hand, it matters very much which particular value is selected—after all, a definition of addition that always returns {anchorTerm SomeNats}`0` is clearly wrong.
-Because the details of a proof don't matter for later proofs, using the {kw}`theorem` keyword enables greater parallelism in the Lean compiler.
+증명한 명제를 *정리*(theorem)라고 한다.
+Lean에서는 관례적으로 정리를 선언할 때 {kw}`def` 대신 {kw}`theorem` 키워드를 쓴다.
+이렇게 하면 독자는 어느 선언을 수학적 증명으로 읽어야 하고 어느 선언이 정의인지 알아보기 쉽다.
+증명에서는 대체로 명제가 참이라는 증거가 있다는 사실이 중요하며, _어떤_ 증거를 주었는지는 그다지 중요하지 않다.
+반면 정의에서는 어떤 값을 택했는지가 중요하다. 언제나 {anchorTerm SomeNats}`0`을 반환하도록 덧셈을 정의한다면 분명 잘못된 정의다.
+뒤에 나오는 증명에서는 앞선 증명의 세부 내용이 중요하지 않으므로 {kw}`theorem` 키워드를 쓰면 Lean 컴파일러가 더 많은 작업을 병렬로 처리할 수 있다.
 
-The prior example could be rewritten as follows:
+앞의 예를 다음처럼 다시 쓸 수 있다.
 
 ```anchor onePlusOneIsTwoProp
 def OnePlusOneIsTwo : Prop := 1 + 1 = 2
@@ -142,66 +142,64 @@ theorem onePlusOneIsTwo : OnePlusOneIsTwo := rfl
 ```
 
 
-# Tactics
+# 택틱
 %%%
 tag := "tactics"
 %%%
 
-Proofs are normally written using _tactics_, rather than by providing evidence directly.
-Tactics are small programs that construct evidence for a proposition.
-These programs run in a _proof state_ that tracks the statement that is to be proved (called the _goal_) along with the assumptions that are available to prove it.
-Running a tactic on a goal results in a new proof state that contains new goals.
-The proof is complete when all goals have been proven.
+증명을 작성할 때는 보통 증거를 직접 적는 대신 *택틱*(tactic)을 쓴다.
+택틱은 명제의 증거를 구성하는 작은 프로그램이다.
+이 프로그램은 *증명 상태*(proof state)에서 실행된다. 증명 상태에는 현재 증명해야 할 진술인 *목표*(goal)와 증명에 쓸 수 있는 가정이 담겨 있다.
+목표에 택틱을 실행하면 새 목표들이 담긴 증명 상태를 얻는다. 모든 목표를 증명하면 증명이 끝난다.
 
-To write a proof with tactics, begin the definition with {kw}`by`.
-Writing {kw}`by` puts Lean into tactic mode until the end of the next indented block.
-While in tactic mode, Lean provides ongoing feedback about the current proof state.
-Written with tactics, {anchorTerm onePlusOneIsTwoTactics}`onePlusOneIsTwo` is still quite short:
+택틱으로 증명을 쓰려면 정의의 본문을 {kw}`by`로 시작한다.
+{kw}`by`를 쓰면 그다음에 들여쓴 블록이 끝날 때까지 Lean이 택틱 모드로 들어간다.
+이 모드에서는 현재 증명 상태가 어떻게 바뀌는지 계속 확인할 수 있다.
+{anchorTerm onePlusOneIsTwoTactics}`onePlusOneIsTwo`의 증명은 택틱으로 작성해도 짧다.
 
 ```anchor onePlusOneIsTwoTactics
 theorem onePlusOneIsTwo : 1 + 1 = 2 := by
   decide
 ```
 
-The {tactic}`decide` tactic invokes a _decision procedure_, which is a program that can check whether a statement is true or false, returning a suitable proof in either case.
-It is primarily used when working with concrete values like {anchorTerm SomeNats}`1` and {anchorTerm SomeNats}`2`.
-The other important tactics in this book are {tactic}`simp`, short for “simplify,” and {tactic}`grind`, which can automatically prove many theorems.
+{tactic}`decide` 택틱은 *결정 절차*(decision procedure)를 호출한다. 이는 진술의 참·거짓을 판정하고 어느 쪽이든 그 판정을 뒷받침하는 증명을 반환하는 프로그램이다.
+주로 {anchorTerm SomeNats}`1`이나 {anchorTerm SomeNats}`2`처럼 구체적인 값을 다룰 때 쓴다.
+이 책에서 중요하게 쓰는 다른 택틱으로는 ‘단순화하다’(simplify)를 줄인 {tactic}`simp`와 여러 정리를 자동으로 증명할 수 있는 {tactic}`grind`가 있다.
 
-Tactics are useful for a number of reasons:
- 1. Many proofs are complicated and tedious when written out down to the smallest detail, and tactics can automate these uninteresting parts.
- 2. Proofs written with tactics are easier to maintain over time, because flexible automation can paper over small changes to definitions.
- 3. Because a single tactic can prove many different theorems, Lean can use tactics behind the scenes to free users from writing proofs by hand. For instance, an array lookup requires a proof that the index is in bounds, and a tactic can typically construct that proof without the user needing to worry about it.
+택틱이 유용한 이유는 여러 가지다.
+ 1. 많은 증명은 세세한 단계까지 모두 적으면 복잡하고 지루하다. 택틱으로 이런 부분을 자동화할 수 있다.
+ 2. 택틱을 사용한 증명은 시간이 지나도 유지 보수하기가 쉽다. 자동화에 유연성이 있어서 정의가 조금 바뀌어도 증명이 계속 작동할 수 있다.
+ 3. 택틱 하나로 여러 정리를 증명할 수 있으므로 Lean이 내부에서 택틱을 실행하면 사용자가 일일이 증명을 쓸 필요가 없다. 예를 들어 배열의 원소를 찾으려면 인덱스가 범위 안에 있다는 증명이 필요하다. 대개는 사용자가 신경 쓰지 않아도 택틱이 증명을 구성해 준다.
 
-Behind the scenes, indexing notation uses a tactic to prove that the user's lookup operation is safe.
-This tactic takes many facts about arithmetic into account, combining them with any locally-known facts to attempt to prove that the index is in bounds.
+Lean은 인덱스 표기를 처리할 때 내부적으로 택틱을 써서 접근의 안전성을 증명한다.
+이 택틱은 여러 산술적 사실과 현재 문맥에서 알려진 사실을 조합해 인덱스가 범위 안에 있음을 증명하려고 한다.
 
-The {tactic}`simp` tactic is a workhorse of Lean proofs.
-It rewrites the goal to as simple a form as possible.
-In many cases, this rewriting simplifies the statement so much that it can be automatically proved.
-Behind the scenes, a detailed formal proof is constructed, but using {tactic}`simp` hides this complexity.
+{tactic}`simp`는 Lean 증명에서 두루 쓰이는 택틱이다. 목표를 가능한 한 간단한 꼴로 재작성한다.
+이렇게 진술을 단순화하다 보면 자동으로 증명할 수 있는 경우가 많다.
+내부적으로는 상세한 형식 증명이 만들어지지만 {tactic}`simp`를 쓰는 사람이 그 복잡한 과정을 직접 다룰 필요는 없다.
 
-Like {tactic}`decide`, the {tactic}`grind` tactic is used to finish proofs.
-It uses a collection of techniques from SMT solvers that can prove a wide variety of theorems.
-Unlike {tactic}`simp`, {tactic}`grind` can never make progress towards a proof without completing it entirely; it either succeeds fully or fails.
-The {tactic}`grind` tactic is very powerful, customizable, and extensible; due to this power and flexibility, its output when it fails to prove a theorem contains a lot of information that can help trained Lean users diagnose the reason for the failure.
-This can be overwhelming in the beginning, so this chapter uses only {tactic}`decide` and {tactic}`simp`.
+{tactic}`decide`처럼 {tactic}`grind`도 증명을 마무리할 때 쓴다.
+SMT 솔버에서 쓰는 여러 기법을 활용해 다양한 정리를 증명할 수 있다.
+{tactic}`simp`와 달리 {tactic}`grind`는 증명을 일부만 진행하고 남겨 두는 법이 없다. 끝까지 증명하거나 실패한다.
+{tactic}`grind`는 강력할 뿐 아니라 동작을 조정하고 확장할 수도 있다. 정리를 증명하지 못했을 때는 숙련된 사용자가 실패 원인을 진단할 수 있도록 많은 정보를 출력한다.
+처음 배우는 독자에게는 정보가 너무 많을 수 있으므로 이 장에서는 {tactic}`decide`와 {tactic}`simp`만 사용한다.
 
-# Connectives
+# 논리 연산자
 %%%
 tag := "connectives"
 %%%
 
-The basic building blocks of logic, such as “and”, “or”, “true”, “false”, and “not”, are called {deftech}_logical connectives_.
-Each connective defines what counts as evidence of its truth.
-For example, to prove a statement “_A_ and _B_”, one must prove both _A_ and _B_.
-This means that evidence for “_A_ and _B_” is a pair that contains both evidence for _A_ and evidence for _B_.
-Similarly, evidence for “_A_ or _B_” consists of either evidence for _A_ or evidence for _B_.
+‘그리고’, ‘또는’, ‘참’, ‘거짓’, ‘아니다’처럼 논리를 구성하는 기본 요소를 {termAnchor "--tech-term-logical-connectives"}[]{deftech (key := "logical connective")}[*논리 연산자*](logical connective)라고 한다.
+각 연산자는 그 결과가 참이라는 증거로 무엇이 필요한지 정한다.
+예를 들어 “_A_ 그리고 _B_”를 증명하려면 _A_와 _B_를 모두 증명해야 한다.
+따라서 “_A_ 그리고 _B_”의 증거는 _A_의 증거와 _B_의 증거를 담은 쌍이다.
+마찬가지로 “_A_ 또는 _B_”의 증거는 _A_의 증거나 _B_의 증거 중 하나다.
 
-In particular, most of these connectives are defined like datatypes, and they have constructors.
-If {anchorTerm AndProp}`A` and {anchorTerm AndProp}`B` are propositions, then “{anchorTerm AndProp}`A` and {anchorTerm AndProp}`B`” (written {anchorTerm AndProp}`A ∧ B`) is a proposition.
-Evidence for {anchorTerm AndProp}`A ∧ B` consists of the constructor {anchorTerm AndIntro}`And.intro`, which has the type {anchorTerm AndIntro}`A → B → A ∧ B`.
-Replacing {anchorTerm AndIntro}`A` and {anchorTerm AndIntro}`B` with concrete propositions, it is possible to prove {anchorTerm AndIntroEx}`1 + 1 = 2 ∧ "Str".append "ing" = "String"` with {anchorTerm AndIntroEx}`And.intro rfl rfl`.
-Of course, {tactic}`decide` is also powerful enough to find this proof:
+실제로 이런 연산자는 대부분 데이터 타입처럼 정의하며 생성자도 있다.
+{anchorTerm AndProp}`A`와 {anchorTerm AndProp}`B`가 명제라면 “{anchorTerm AndProp}`A` 그리고 {anchorTerm AndProp}`B`”도 명제이고 {anchorTerm AndProp}`A ∧ B`라고 쓴다.
+{anchorTerm AndProp}`A ∧ B`의 증거는 타입이 {anchorTerm AndIntro}`A → B → A ∧ B`인 생성자 {anchorTerm AndIntro}`And.intro`으로 만든다.
+{anchorTerm AndIntro}`A`와 {anchorTerm AndIntro}`B`에 구체적인 명제를 넣으면 {anchorTerm AndIntroEx}`1 + 1 = 2 ∧ "Str".append "ing" = "String"`을 {anchorTerm AndIntroEx}`And.intro rfl rfl`로 증명할 수 있다.
+물론 {tactic}`decide`로도 이 증명을 찾을 수 있다.
 
 ```anchor AndIntroExTac
 theorem addAndAppend : 1 + 1 = 2 ∧ "Str".append "ing" = "String" := by
@@ -209,15 +207,15 @@ theorem addAndAppend : 1 + 1 = 2 ∧ "Str".append "ing" = "String" := by
 ```
 
 
-Similarly, “{anchorTerm OrProp}`A` or {anchorTerm OrProp}`B`” (written {anchorTerm OrProp}`A ∨ B`) has two constructors, because a proof of “{anchorTerm OrProp}`A` or {anchorTerm OrProp}`B`” requires only that one of the two underlying propositions be true.
-There are two constructors: {anchorTerm OrIntro1}`Or.inl`, with type {anchorTerm OrIntro1}`A → A ∨ B`, and {anchorTerm OrIntro2}`Or.inr`, with type {anchorTerm OrIntro2}`B → A ∨ B`.
+마찬가지로 “{anchorTerm OrProp}`A` 또는 {anchorTerm OrProp}`B`”({anchorTerm OrProp}`A ∨ B`)에는 생성자가 두 개 있다. “{anchorTerm OrProp}`A` 또는 {anchorTerm OrProp}`B`”의 증명에는 두 명제 중 하나만 참이어도 충분하기 때문이다.
+첫 번째 생성자는 타입이 {anchorTerm OrIntro1}`A → A ∨ B`인 {anchorTerm OrIntro1}`Or.inl`이고, 두 번째는 타입이 {anchorTerm OrIntro2}`B → A ∨ B`인 {anchorTerm OrIntro2}`Or.inr`이다.
 
-Implication (if {anchorTerm impliesDef}`A` then {anchorTerm impliesDef}`B`) is represented using functions.
-In particular, a function that transforms evidence for {anchorTerm impliesDef}`A` into evidence for {anchorTerm impliesDef}`B` is itself evidence that {anchorTerm impliesDef}`A` implies {anchorTerm impliesDef}`B`.
-This is different from the usual description of implication, in which {anchorTerm impliesDef}`A → B` is shorthand for {anchorTerm impliesDef}`¬A ∨ B`, but the two formulations are equivalent.
+*함의*(implication), 곧 “{anchorTerm impliesDef}`A`이면 {anchorTerm impliesDef}`B`이다”는 함수로 표현한다.
+구체적으로 {anchorTerm impliesDef}`A`의 증거를 {anchorTerm impliesDef}`B`의 증거로 바꾸는 함수 자체가 바로 {anchorTerm impliesDef}`A`가 {anchorTerm impliesDef}`B`를 함의한다는 증거다.
+이는 {anchorTerm impliesDef}`A → B`를 {anchorTerm impliesDef}`¬A ∨ B`의 약기로 보는 익숙한 설명과는 다르지만 두 표현은 동등하다.
 
-Because evidence for an “and” is a constructor, it can be used with pattern matching.
-For instance, a proof that {anchorTerm andImpliesOr}`A` and {anchorTerm andImpliesOr}`B` implies {anchorTerm andImpliesOr}`A` or {anchorTerm andImpliesOr}`B` is a function that pulls the evidence of {anchorTerm andImpliesOr}`A` (or of {anchorTerm andImpliesOr}`B`) out of the evidence for {anchorTerm andImpliesOr}`A` and {anchorTerm andImpliesOr}`B`, and then uses this evidence to produce evidence of {anchorTerm andImpliesOr}`A` or {anchorTerm andImpliesOr}`B`:
+‘그리고’의 증거는 생성자로 만들기 때문에 패턴 매칭으로 분해할 수 있다.
+예를 들어 ‘{anchorTerm andImpliesOr}`A` 그리고 {anchorTerm andImpliesOr}`B`’이 ‘{anchorTerm andImpliesOr}`A` 또는 {anchorTerm andImpliesOr}`B`’를 함의한다는 증명은 ‘{anchorTerm andImpliesOr}`A` 그리고 {anchorTerm andImpliesOr}`B`’의 증거에서 {anchorTerm andImpliesOr}`A`의 증거(또는 {anchorTerm andImpliesOr}`B`의 증거)를 꺼내 ‘{anchorTerm andImpliesOr}`A` 또는 {anchorTerm andImpliesOr}`B`’의 증거를 만드는 함수다.
 
 ```anchor andImpliesOr
 theorem andImpliesOr : A ∧ B → A ∨ B :=
@@ -229,44 +227,43 @@ theorem andImpliesOr : A ∧ B → A ∨ B :=
 
 :::table +header
 *
-  - Connective
-  - Lean Syntax
-  - Evidence
+  - 논리 연산자
+  - Lean 구문
+  - 증거
 *
- -  True
+ -  참
  -  {anchorName connectiveTable}`True`
  -  {anchorTerm connectiveTable}`True.intro : True`
 
 *
- -  False
+ -  거짓
  -  {anchorName connectiveTable}`False`
- -  No evidence
+ -  증거 없음
 
 *
- -  {anchorName connectiveTable}`A` and {anchorName connectiveTable}`B`
+ -  {anchorName connectiveTable}`A` 그리고 {anchorName connectiveTable}`B`
  -  {anchorTerm connectiveTable}`A ∧ B`
  -  {anchorTerm connectiveTable}`And.intro : A → B → A ∧ B`
 
 *
- -  {anchorName connectiveTable}`A` or {anchorName connectiveTable}`B`
+ -  {anchorName connectiveTable}`A` 또는 {anchorName connectiveTable}`B`
  -  {anchorTerm connectiveTable}`A ∨ B`
- -  Either {anchorTerm connectiveTable}`Or.inl : A → A ∨ B` or {anchorTerm connectiveTable}`Or.inr : B → A ∨ B`
+ -  {anchorTerm connectiveTable}`Or.inl : A → A ∨ B` 또는 {anchorTerm connectiveTable}`Or.inr : B → A ∨ B`
 
 *
- -  {anchorName connectiveTable}`A` implies {anchorName connectiveTable}`B`
+ -  {anchorName connectiveTable}`A`이면 {anchorName connectiveTable}`B`
  -  {anchorTerm connectiveTable}`A → B`
- -  A function that transforms evidence of {anchorName connectiveTable}`A` into evidence of {anchorName connectiveTable}`B`
+ -  {anchorName connectiveTable}`A`의 증거를 {anchorName connectiveTable}`B`의 증거로 바꾸는 함수
 
 *
- -  not {anchorName connectiveTable}`A`
+ -  {anchorName connectiveTable}`A`가 아님
  -  {anchorTerm connectiveTable}`¬A`
- -  A function that would transform evidence of {anchorName connectiveTable}`A` into evidence of {anchorName connectiveTable}`False`
+ -  {anchorName connectiveTable}`A`의 증거가 주어지면 {anchorName connectiveTable}`False`의 증거로 바꿀 함수
 
 
 :::
 
-The {tactic}`decide` tactic can prove theorems that use these connectives.
-For example:
+{tactic}`decide` 택틱은 이런 논리 연산자를 포함하는 정리도 증명할 수 있다. 다음 예를 보자.
 
 ```anchor connectivesD
 theorem onePlusOneOrLessThan : 1 + 1 = 2 ∨ 3 < 5 := by decide
@@ -277,15 +274,15 @@ theorem falseImpliesTrue : False → True := by decide
 ```
 
 
-# Evidence as Arguments
+# 증거를 인수로 전달하기
 %%%
 tag := "evidence-passing"
 %%%
 
-In some cases, safely indexing into a list requires that the list have some minimum size, but the list itself is a variable rather than a concrete value.
-For this lookup to be safe, there must be some evidence that the list is long enough.
-One of the easiest ways to make indexing safe is to have the function that performs a lookup into a data structure take the required evidence of safety as an argument.
-For instance, a function that returns the third entry in a list is not generally safe because lists might contain zero, one, or two entries:
+리스트에서 안전하게 원소를 찾으려면 리스트의 길이가 일정한 값 이상이어야 할 때가 있다. 그런데 리스트가 구체적인 값이 아니라 변수일 수도 있다.
+이때 안전하게 접근하려면 리스트가 충분히 길다는 증거가 필요하다.
+간단한 방법은 자료구조의 원소를 찾는 함수에 안전성을 보이는 증거를 인수로 전달하는 것이다.
+예를 들어 리스트에서 세 번째 원소를 반환하는 함수는 일반적으로 안전하지 않다. 리스트의 원소가 0개, 1개 또는 2개일 수 있기 때문이다.
 
 ```anchor thirdErr
 def third (xs : List α) : α := xs[2]
@@ -302,17 +299,17 @@ xs : List α
 ⊢ 2 < xs.length
 ```
 
-However, the obligation to show that the list has at least three entries can be imposed on the caller by adding an argument that consists of evidence that the indexing operation is safe:
+하지만 인덱스로 안전하게 접근할 수 있다는 증거를 함수의 인수로 추가하면, 리스트에 원소가 적어도 세 개 있음을 보이는 일을 호출하는 쪽에 맡길 수 있다.
 
 ```anchor third
 def third (xs : List α) (ok : xs.length > 2) : α := xs[2]
 ```
 
-In this example, {anchorTerm third}`xs.length > 2` is not a program that checks _whether_ {anchorTerm third}`xs` has more than 2 entries.
-It is a proposition that could be true or false, and the argument {anchorTerm third}`ok` must be evidence that it is true.
+여기서 {anchorTerm third}`xs.length > 2`는 {anchorTerm third}`xs`의 원소가 두 개보다 많은지 _검사하는_ 프로그램이 아니다.
+참일 수도 거짓일 수도 있는 명제이며, 인수 {anchorTerm third}`ok`에는 이 명제가 참이라는 증거를 주어야 한다.
 
-When the function is called on a concrete list, its length is known.
-In these cases, {anchorTerm thirdCritters}`by decide` can construct the evidence automatically:
+구체적인 리스트를 전달할 때는 길이를 알고 있다.
+이런 경우에는 {anchorTerm thirdCritters}`by decide`가 증거를 자동으로 구성할 수 있다.
 
 ```anchor thirdCritters
 #eval third woodlandCritters (by decide)
@@ -323,14 +320,14 @@ In these cases, {anchorTerm thirdCritters}`by decide` can construct the evidence
 ```
 
 
-# Indexing Without Evidence
+# 증거 없이 인덱스로 접근하기
 %%%
 tag := "indexing-without-evidence"
 %%%
 
-In cases where it's not practical to prove that an indexing operation is in bounds, there are other alternatives.
-Adding a question mark results in an {anchorName thirdOption}`Option`, where the result is {anchorName OptionNames}`some` if the index is in bounds, and {anchorName OptionNames}`none` otherwise.
-For example:
+인덱스가 범위 안에 있음을 증명하기 어려울 때 쓸 수 있는 다른 방법도 있다.
+물음표를 붙이면 {anchorName thirdOption}`Option` 값을 얻는다. 범위 안이면 {anchorName OptionNames}`some`에 원소가 담겨 나오고, 범위 밖이면 {anchorName OptionNames}`none`이 나온다.
+예를 들어 다음과 같다.
 
 
 ```anchor thirdOption
@@ -354,7 +351,7 @@ none
 ```
 
 :::paragraph
-There is also a version that crashes the program when the index is out of bounds, rather than returning an {moduleTerm}`Option`:
+인덱스가 범위 밖이면 {moduleTerm}`Option` 값을 반환하는 대신 프로그램을 중단시키는 표기도 있다.
 
 ```anchor crittersBang
 #eval woodlandCritters[1]!
@@ -366,12 +363,12 @@ There is also a version that crashes the program when the index is out of bounds
 :::
 
 
-# Messages You May Meet
+# 마주칠 수 있는 메시지
 %%%
 tag := "props-proofs-indexing-messages"
 %%%
-In addition to proving that a statement is true, the {anchorTerm thirdRabbitErr}`decide` tactic can also prove that it is false.
-When asked to prove that a one-element list has more than two elements, it returns an error that indicates that the statement is indeed false:
+{anchorTerm thirdRabbitErr}`decide` 택틱은 진술이 참임을 증명할 수도 있고 거짓임을 증명할 수도 있다.
+원소가 하나인 리스트에 원소가 두 개보다 많다고 증명해 달라고 하면, 그 진술이 실제로 거짓임을 알려 주는 오류가 나온다.
 
 ```anchor thirdRabbitErr
 #eval third ["rabbit"] (by decide)
@@ -385,26 +382,26 @@ is false
 ```
 
 
-The {tactic}`simp` and {tactic}`decide` tactics do not automatically unfold definitions with {kw}`def`.
-Attempting to prove {anchorTerm onePlusOneIsStillTwo}`OnePlusOneIsTwo` using {anchorTerm onePlusOneIsStillTwo}`simp` fails:
+{tactic}`simp`와 {tactic}`decide` 택틱은 {kw}`def`로 작성한 정의를 자동으로 펼치지 않는다.
+{anchorTerm onePlusOneIsStillTwo}`simp`로 {anchorTerm onePlusOneIsStillTwo}`OnePlusOneIsTwo`를 증명하려고 하면 실패한다.
 
 ```anchor onePlusOneIsStillTwo
 theorem onePlusOneIsStillTwo : OnePlusOneIsTwo := by simp
 ```
 
-The error messages simply states that it could do nothing, because without unfolding {anchorTerm onePlusOneIsStillTwo}`OnePlusOneIsTwo`, no progress can be made:
+오류 메시지는 아무 진전도 없었다고만 알려 준다. {anchorTerm onePlusOneIsStillTwo}`OnePlusOneIsTwo`의 정의를 펼치지 않고는 증명을 진행할 수 없기 때문이다.
 
 ```anchorError onePlusOneIsStillTwo
 `simp` made no progress
 ```
 
-Using {anchorTerm onePlusOneIsStillTwo2}`decide` also fails:
+{anchorTerm onePlusOneIsStillTwo2}`decide`를 사용해도 실패한다.
 
 ```anchor onePlusOneIsStillTwo2
 theorem onePlusOneIsStillTwo : OnePlusOneIsTwo := by decide
 ```
 
-This is also due to it not unfolding {anchorName onePlusOneIsStillTwo2}`OnePlusOneIsTwo`:
+이 역시 {anchorName onePlusOneIsStillTwo2}`OnePlusOneIsTwo`의 정의를 펼치지 않기 때문이다.
 
 ```anchorError onePlusOneIsStillTwo2
 failed to synthesize
@@ -413,9 +410,9 @@ failed to synthesize
 Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
 ```
 
-Defining {anchorName onePlusOneIsStillTwo}`OnePlusOneIsTwo` with {ref "abbrev-vs-def"}[{kw}`abbrev` fixes the problem] by marking the definition for unfolding.
+{anchorName onePlusOneIsStillTwo}`OnePlusOneIsTwo`의 정의에 {ref "abbrev-vs-def"}[{kw}`abbrev`를 쓰면 문제가 해결된다]. 정의를 펼칠 수 있다고 표시하기 때문이다.
 
-In addition to the error that occurs when Lean is unable to find compile-time evidence that an indexing operation is safe, polymorphic functions that use unsafe indexing may produce the following message:
+인덱스로 접근해도 안전하다는 증거를 컴파일 시점에 찾지 못했을 때의 오류 외에, 비안전 접근을 쓰는 다형적 함수에서 다음 메시지가 나올 수도 있다.
 
 ```anchor unsafeThird
 def unsafeThird (xs : List α) : α := xs[2]!
@@ -429,17 +426,16 @@ failed to synthesize instance of type class
 Hint: Type class instance resolution failures can be inspected with the `set_option trace.Meta.synthInstance true` command.
 ```
 
-This is due to a technical restriction that is part of keeping Lean usable as both a logic for proving theorems and a programming language.
-In particular, only programs whose types contain at least one value are allowed to crash.
-This is because a proposition in Lean is a kind of type that classifies evidence of its truth.
-False propositions have no such evidence.
-If a program with an empty type could crash, then that crashing program could be used as a kind of fake evidence for a false proposition.
+이 제약은 Lean을 정리를 증명하는 논리 체계이자 프로그래밍 언어로 쓸 수 있게 하는 데 필요하다.
+구체적으로 프로그램이 실행 중에 중단될 수 있으려면 그 결과 타입에 값이 적어도 하나 있어야 한다.
+Lean에서 명제는 그것이 참이라는 증거를 분류하는 타입이기 때문이다. 거짓 명제에는 그런 증거가 없다.
+빈 타입의 프로그램도 중단될 수 있다면 그 프로그램을 거짓 명제의 가짜 증거로 쓸 수 있을 것이다.
 
-Internally, Lean contains a table of types that are known to have at least one value.
-This error is saying that some arbitrary type {anchorTerm unsafeThird}`α` is not necessarily in that table.
-The next chapter describes how to add to this table, and how to successfully write functions like {anchorTerm unsafeThird}`unsafeThird`.
+Lean은 내부적으로 값이 적어도 하나 있다고 알려진 타입들을 표에 기록한다.
+오류 메시지는 임의의 타입 {anchorTerm unsafeThird}`α`가 반드시 이 표에 들어 있지는 않다는 뜻이다.
+다음 장에서는 표에 항목을 추가하는 방법과 {anchorTerm unsafeThird}`unsafeThird` 같은 함수를 올바르게 작성하는 방법을 다룬다.
 
-Adding whitespace between a list and the brackets used for lookup can cause another message:
+리스트와 인덱스 접근용 대괄호 사이에 공백을 넣어도 오류가 난다.
 
 ```anchor extraSpace
 #eval woodlandCritters [1]
@@ -456,14 +452,14 @@ Note: Expected a function because this term is being applied to the argument
   [1]
 ```
 
-Adding a space causes Lean to treat the expression as a function application, and the index as a list that contains a single number.
-This error message results from having Lean attempt to treat {anchorTerm woodlandCritters}`woodlandCritters` as a function.
+공백을 넣으면 Lean은 이 식을 함수 적용으로 해석하고 인덱스 부분은 수 하나를 담은 리스트로 해석한다.
+{anchorTerm woodlandCritters}`woodlandCritters`를 함수처럼 사용하려 했기 때문에 이 메시지가 나온다.
 
-## Exercises
+## 연습문제
 %%%
 tag := "props-proofs-indexing-exercises"
 %%%
 
-* Prove the following theorems using {anchorTerm exercises}`rfl`: {anchorTerm exercises}`2 + 3 = 5`, {anchorTerm exercises}`15 - 8 = 7`, {anchorTerm exercises}`"Hello, ".append "world" = "Hello, world"`. What happens if {anchorTerm exercises}`rfl` is used to prove {anchorTerm exercises}`5 < 18`? Why?
-* Prove the following theorems using {anchorTerm exercises}`by decide`: {anchorTerm exercises}`2 + 3 = 5`, {anchorTerm exercises}`15 - 8 = 7`, {anchorTerm exercises}`"Hello, ".append "world" = "Hello, world"`, {anchorTerm exercises}`5 < 18`.
-* Write a function that looks up the fifth entry in a list. Pass the evidence that this lookup is safe as an argument to the function.
+* {anchorTerm exercises}`rfl`로 다음 정리를 증명하라. {anchorTerm exercises}`2 + 3 = 5`, {anchorTerm exercises}`15 - 8 = 7`, {anchorTerm exercises}`"Hello, ".append "world" = "Hello, world"`. {anchorTerm exercises}`rfl`로 {anchorTerm exercises}`5 < 18`를 증명하려 하면 어떻게 되는가? 그 이유는 무엇인가?
+* {anchorTerm exercises}`by decide`로 다음 정리를 증명하라. {anchorTerm exercises}`2 + 3 = 5`, {anchorTerm exercises}`15 - 8 = 7`, {anchorTerm exercises}`"Hello, ".append "world" = "Hello, world"`, {anchorTerm exercises}`5 < 18`.
+* 리스트에서 다섯 번째 원소를 찾는 함수를 작성하라. 안전하게 접근할 수 있다는 증거를 함수의 인수로 전달하라.

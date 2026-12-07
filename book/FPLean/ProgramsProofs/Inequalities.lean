@@ -10,33 +10,27 @@ open FPLean
 set_option verso.exampleProject "../examples"
 set_option verso.exampleModule "Examples.ProgramsProofs.Inequalities"
 
-#doc (Manual) "More Inequalities" =>
+#doc (Manual) "부등식 더 알아보기" =>
 %%%
 tag := "more-inequalities"
+file := "More-Inequalities"
 %%%
 
-Lean's built-in proof automation is sufficient to check that {anchorName ArrayMapHelperOk (module:=Examples.ProgramsProofs.Arrays)}`arrayMapHelper` and {anchorName ArrayFindHelper (module:=Examples.ProgramsProofs.Arrays)}`findHelper` terminate.
-All that was needed was to provide an expression whose value decreases with each recursive call.
-However, Lean's built-in automation is not magic, and it often needs some help.
+{anchorName ArrayMapHelperOk (module:=Examples.ProgramsProofs.Arrays)}`arrayMapHelper`와 {anchorName ArrayFindHelper (module:=Examples.ProgramsProofs.Arrays)}`findHelper`가 종료한다는 사실은 Lean의 자동 증명 기능만으로 확인할 수 있었다. 재귀 호출마다 값이 줄어드는 식만 알려 주면 충분했다. 하지만 자동화가 만능은 아니다. Lean이 증명을 끝내도록 사람이 도와주어야 할 때도 많다.
 
-# Merge Sort
+# 병합 정렬
 %%%
 tag := "merge-sort"
 %%%
 
 
-One example of a function whose termination proof is non-trivial is merge sort on {moduleName}`List`.
-Merge sort consists of two phases: first, a list is split in half.
-Each half is sorted using merge sort, and then the results are merged using a function that combines two sorted lists into a larger sorted list.
-The base cases are the empty list and the singleton list, both of which are already considered to be sorted.
+{moduleName}`List`의 병합 정렬은 종료성을 증명하기가 그리 간단하지 않은 함수의 한 예다. 병합 정렬은 두 단계로 이루어진다. 먼저 리스트를 둘로 나누고 각각을 병합 정렬로 정렬한다. 그런 다음 정렬된 두 리스트를 하나의 더 큰 정렬된 리스트로 합치는 함수로 두 결과를 병합한다. 기저 사례는 빈 리스트와 원소가 하나뿐인 리스트다. 둘 다 이미 정렬된 것으로 본다.
 
-To merge two sorted lists, there are two basic cases to consider:
- 1. If one of the input lists is empty, then the result is the other list.
- 2. If both lists are non-empty, then their heads should be compared. The result of the function is the smaller of the two heads, followed by the result of merging the remaining entries of both lists.
+정렬된 두 리스트를 병합할 때는 두 가지 경우를 생각하면 된다.
+ 1. 어느 한쪽이 빈 리스트라면 다른 쪽 리스트가 결과다.
+ 2. 둘 다 비어 있지 않으면 두 리스트의 머리를 비교한다. 작은 쪽을 먼저 결과에 넣고, 양쪽에 남은 원소들을 병합한 결과를 그 뒤에 잇는다.
 
-This is not structurally recursive on either list.
-The recursion terminates because an entry is removed from one of the two lists in each recursive call, but it could be either list.
-Behind the scenes, Lean uses this fact to prove that it terminates:
+이 함수는 어느 한 리스트에 대한 구조적 재귀로 볼 수 없다. 호출할 때마다 두 리스트 중 한쪽에서 원소를 하나 제거하므로 재귀는 끝나지만, 어느 쪽에서 제거할지는 호출마다 달라질 수 있다. Lean은 내부적으로 이 사실을 이용해 종료성을 증명한다.
 
 ```anchor merge
 def merge [Ord α] (xs : List α) (ys : List α) : List α :=
@@ -50,7 +44,7 @@ def merge [Ord α] (xs : List α) (ys : List α) : List α :=
 ```
 
 
-A simple way to split a list is to add each entry in the input list to two alternating output lists:
+리스트를 둘로 나누는 간단한 방법은 입력 리스트의 원소를 두 출력 리스트에 번갈아 넣는 것이다.
 
 ```anchor splitList
 def splitList (lst : List α) : (List α × List α) :=
@@ -60,11 +54,9 @@ def splitList (lst : List α) : (List α × List α) :=
     let (a, b) := splitList xs
     (x :: b, a)
 ```
-This splitting function is structurally recursive.
+이렇게 리스트를 나누는 함수는 구조적 재귀를 따른다.
 
-Merge sort checks whether a base case has been reached.
-If so, it returns the input list.
-If not, it splits the input, and merges the result of sorting each half:
+병합 정렬에서는 먼저 기저 사례인지 검사한다. 기저 사례이면 입력 리스트를 그대로 반환한다. 그렇지 않으면 입력을 둘로 나누고 각각을 정렬한 뒤 그 결과를 병합한다.
 ```anchor mergeSortNoTerm
 def mergeSort [Ord α] (xs : List α) : List α :=
   if h : xs.length < 2 then
@@ -75,8 +67,7 @@ def mergeSort [Ord α] (xs : List α) : List α :=
     let halves := splitList xs
     merge (mergeSort halves.fst) (mergeSort halves.snd)
 ```
-Lean's pattern match compiler is able to tell that the assumption {anchorName mergeSortNoTerm}`h` introduced by the {kw}`if` that tests whether {anchorTerm mergeSortNoTerm}`xs.length < 2` rules out lists longer than one entry, so there is no “missing cases” error.
-However, even though this program always terminates, it is not structurally recursive, and Lean is unable to automatically discover a decreasing measure:
+{anchorTerm mergeSortNoTerm}`xs.length < 2`를 검사하는 {kw}`if`가 도입한 가정 {anchorName mergeSortNoTerm}`h`에 따르면 이 분기에는 원소가 둘 이상인 리스트가 들어올 수 없다. Lean의 패턴 매칭 컴파일러도 이를 알아보므로 누락된 경우가 있다는 오류는 발생하지 않는다. 그러나 이 프로그램이 언제나 종료하더라도 구조적 재귀는 아니며, Lean은 감소하는 척도를 자동으로 찾지 못한다.
 ```anchorError mergeSortNoTerm
 fail to show termination for
   mergeSort
@@ -102,9 +93,7 @@ The basic measures relate at each recursive call as follows:
 
 Please use `termination_by` to specify a decreasing measure.
 ```
-The reason it terminates is that {anchorName mergeSortNoTerm}`splitList` always returns lists that are shorter than its input, at least when applied to lists that contain at least two elements.
-Thus, the length of {anchorTerm mergeSortNoTerm}`halves.fst` and {anchorTerm mergeSortNoTerm}`halves.snd` are less than the length of {anchorName mergeSortNoTerm}`xs`.
-This can be expressed using a {kw}`termination_by` clause:
+종료하는 이유는 원소가 둘 이상인 리스트를 {anchorName mergeSortNoTerm}`splitList`에 전달하면 두 결과 리스트가 모두 입력보다 짧기 때문이다. 따라서 {anchorTerm mergeSortNoTerm}`halves.fst`와 {anchorTerm mergeSortNoTerm}`halves.snd`는 모두 {anchorName mergeSortNoTerm}`xs`보다 길이가 작다. 이를 {kw}`termination_by` 절로 표현할 수 있다.
 ```anchor mergeSortGottaProveIt
 def mergeSort [Ord α] (xs : List α) : List α :=
   if h : xs.length < 2 then
@@ -116,8 +105,7 @@ def mergeSort [Ord α] (xs : List α) : List α :=
     merge (mergeSort halves.fst) (mergeSort halves.snd)
 termination_by xs.length
 ```
-With this clause, the error message changes.
-Instead of complaining that the function isn't structurally recursive, Lean instead points out that it was unable to automatically prove that {lit}`(splitList xs).fst.length < xs.length`:
+이 절을 추가하면 오류 메시지가 바뀐다. 이제 Lean은 구조적 재귀가 아니라는 설명 대신 {lit}`(splitList xs).fst.length < xs.length`을 자동으로 증명하지 못했다고 알려 준다.
 ```anchorError mergeSortGottaProveIt
 failed to prove termination, possible solutions:
   - Use `have`-expressions to prove the remaining goals
@@ -130,23 +118,16 @@ halves : List α × List α := splitList xs
 ⊢ (splitList xs).fst.length < xs.length
 ```
 
-# Splitting a List Makes it Shorter
+# 리스트를 나누면 길이가 줄어든다
 %%%
 tag := "splitting-shortens"
 %%%
 
-It will also be necessary to prove that {lit}`(splitList xs).snd.length < xs.length`.
-Because {anchorName splitList}`splitList` alternates between adding entries to the two lists, it is easiest to prove both statements at once, so the structure of the proof can follow the algorithm used to implement {anchorName splitList}`splitList`.
-In other words, it is easiest to prove that {anchorTerm splitList_shorter_bad_ty}`∀(lst : List α), (splitList lst).fst.length < lst.length ∧ (splitList lst).snd.length < lst.length`.
+{lit}`(splitList xs).snd.length < xs.length`도 증명해야 한다. {anchorName splitList}`splitList`는 원소를 두 리스트에 번갈아 넣으므로 두 명제를 한꺼번에 증명하는 편이 가장 쉽다. 그러면 {anchorName splitList}`splitList`를 구현한 알고리즘의 구조를 따라 증명할 수 있다. 즉 {anchorTerm splitList_shorter_bad_ty}`∀(lst : List α), (splitList lst).fst.length < lst.length ∧ (splitList lst).snd.length < lst.length`를 증명하면 된다.
 
-Unfortunately, the statement is false.
-In particular, {anchorTerm splitListEmpty}`splitList []` is {anchorTerm splitListEmpty}`([], [])`. Both output lists have length {anchorTerm ArrayMap (module:=Examples.ProgramsProofs.Arrays)}`0`, which is not less than {anchorTerm ArrayMap (module:=Examples.ProgramsProofs.Arrays)}`0`, the length of the input list.
-Similarly, {anchorTerm splitListOne}`splitList ["basalt"]` evaluates to {anchorTerm splitListOne}`(["basalt"], [])`, and {anchorTerm splitListOne}`["basalt"]` is not shorter than {anchorTerm splitListOne}`["basalt"]`.
-However, {anchorTerm splitListTwo}`splitList ["basalt", "granite"]` evaluates to {anchorTerm splitListTwo}`(["basalt"], ["granite"])`, and both of these output lists are shorter than the input list.
+그런데 이 명제는 거짓이다. 예를 들어 {anchorTerm splitListEmpty}`splitList []`의 결과는 {anchorTerm splitListEmpty}`([], [])`이다. 두 출력 리스트의 길이는 모두 {anchorTerm ArrayMap (module:=Examples.ProgramsProofs.Arrays)}`0`이고, 이는 입력 리스트의 길이 {anchorTerm ArrayMap (module:=Examples.ProgramsProofs.Arrays)}`0`보다 작지 않다. 마찬가지로 {anchorTerm splitListOne}`splitList ["basalt"]`의 결과는 {anchorTerm splitListOne}`(["basalt"], [])`이며, {anchorTerm splitListOne}`["basalt"]`는 {anchorTerm splitListOne}`["basalt"]`보다 짧지 않다. 반면 {anchorTerm splitListTwo}`splitList ["basalt", "granite"]`의 결과는 {anchorTerm splitListTwo}`(["basalt"], ["granite"])`이며 이때는 두 출력 리스트 모두 입력보다 짧다.
 
-It turns out that the lengths of the output lists are always less than or equal to the length of the input list, but they are only strictly shorter when the input list contains at least two entries.
-It turns out to be easiest to prove the former statement, then extend it to the latter statement.
-Begin with a theorem statement:
+출력 리스트의 길이는 언제나 입력 리스트의 길이 이하이지만, 두 출력 리스트가 모두 입력보다 엄밀히 짧으려면 입력에 원소가 두 개 이상 있어야 한다. 우선 ‘이하’라는 명제를 증명한 다음 ‘미만’이라는 명제로 확장하는 것이 가장 쉽다. 먼저 정리를 서술하자.
 ```anchor splitList_shorter_le0
 theorem splitList_shorter_le (lst : List α) :
     (splitList lst).fst.length ≤ lst.length ∧
@@ -159,9 +140,7 @@ unsolved goals
 lst : List α
 ⊢ (splitList lst).fst.length ≤ lst.length ∧ (splitList lst).snd.length ≤ lst.length
 ```
-Because {anchorName splitList}`splitList` is structurally recursive on the list, the proof should use induction.
-The structural recursion in {anchorName splitList}`splitList` fits a proof by induction perfectly: the base case of the induction matches the base case of the recursion, and the inductive step matches the recursive call.
-The {kw}`induction` tactic gives two goals:
+{anchorName splitList}`splitList`는 리스트에 대한 구조적 재귀 함수이므로 귀납법으로 증명하자. {anchorName splitList}`splitList`의 구조적 재귀는 귀납 증명에 정확히 들어맞는다. 귀납법의 기초 단계는 재귀의 기저 사례에, 귀납 단계는 재귀 호출에 대응한다. {kw}`induction` 택틱을 쓰면 목표가 두 개 생긴다.
 ```anchor splitList_shorter_le1a
 theorem splitList_shorter_le (lst : List α) :
     (splitList lst).fst.length ≤ lst.length ∧
@@ -186,8 +165,7 @@ ih : (splitList xs).fst.length ≤ xs.length ∧ (splitList xs).snd.length ≤ x
 ⊢ (splitList (x :: xs)).fst.length ≤ (x :: xs).length ∧ (splitList (x :: xs)).snd.length ≤ (x :: xs).length
 ```
 
-The goal for the {anchorName splitList_shorter_le2}`nil` case can be proved by invoking the simplifier and instructing it to unfold the definition of {anchorName splitList}`splitList`, because the length of the empty list is less than or equal to the length of the empty list.
-Similarly, simplifying with {anchorName splitList}`splitList` in the {anchorName splitList_shorter_le2}`cons` case places {anchorName various}`Nat.succ` around the lengths in the goal:
+{anchorName splitList_shorter_le2}`nil`의 경우에는 단순화기에 {anchorName splitList}`splitList`의 정의를 펼치도록 지정하면 목표가 해결된다. 빈 리스트의 길이는 빈 리스트의 길이 이하이기 때문이다. 마찬가지로 {anchorName splitList_shorter_le2}`cons`의 경우에도 {anchorName splitList}`splitList`의 정의를 사용해 단순화하면 목표에 나타난 길이를 {anchorName various}`Nat.succ`가 감싼다.
 ```anchor splitList_shorter_le2
 theorem splitList_shorter_le (lst : List α) :
     (splitList lst).fst.length ≤ lst.length ∧
@@ -206,10 +184,9 @@ xs : List α
 ih : (splitList xs).fst.length ≤ xs.length ∧ (splitList xs).snd.length ≤ xs.length
 ⊢ (splitList xs).snd.length ≤ xs.length ∧ (splitList xs).fst.length ≤ xs.length + 1
 ```
-This is because the call to {anchorName various}`List.length` consumes the head of the list {anchorTerm splitList}`x :: xs`, converting it to a {anchorName various}`Nat.succ`, in both the length of the input list and the length of the first output list.
+입력 리스트와 첫 번째 출력 리스트의 길이를 계산할 때 모두 {anchorName various}`List.length`가 리스트 {anchorTerm splitList}`x :: xs`의 머리를 하나 소비하고, 그 자리에 {anchorName various}`Nat.succ` 하나를 붙이기 때문이다.
 
-Writing {anchorTerm various}`A ∧ B` in Lean is short for {anchorTerm various}`And A B`.
-{anchorName And}`And` is a structure type in the {anchorTerm And}`Prop` universe:
+Lean에서 {anchorTerm various}`A ∧ B`는 {anchorTerm various}`And A B`의 약칭이다. {anchorName And}`And`는 {anchorTerm And}`Prop` 유니버스에 속하는 구조체 타입이다.
 
 ```anchor And
 structure And (a b : Prop) : Prop where
@@ -217,14 +194,11 @@ structure And (a b : Prop) : Prop where
   left : a
   right : b
 ```
-In other words, a proof of {anchorTerm various}`A ∧ B` consists of the {anchorName AndUse}`And.intro` constructor applied to a proof of {anchorName AndUse}`A` in the {anchorName And}`left` field and a proof of {anchorName AndUse}`B` in the {anchorName And}`right` field.
+즉 {anchorTerm various}`A ∧ B`의 증명은 {anchorName AndUse}`And.intro`에 두 인수를 전달해 구성한다. {anchorName And}`left` 필드에는 {anchorName AndUse}`A`의 증명을, {anchorName And}`right` 필드에는 {anchorName AndUse}`B`의 증명을 전달한다.
 
-The {kw}`cases` tactic allows a proof to consider each constructor of a datatype or each potential proof of a proposition in turn.
-It corresponds to a {kw}`match` expression without recursion.
-Using {kw}`cases` on a structure results in the structure being broken apart, with an assumption added for each field of the structure, just as a pattern match expression extracts the field of a structure for use in a program.
-Because structures have only one constructor, using {kw}`cases` on a structure does not result in additional goals.
+{kw}`cases` 택틱은 데이터 타입의 생성자나 명제의 증명이 취할 수 있는 형태를 하나씩 나누어 다룬다. 재귀가 없는 {kw}`match` 식에 대응한다. 프로그램의 패턴 매칭이 구조체의 필드를 꺼내 쓸 수 있게 하듯이, {kw}`cases`를 구조체에 적용하면 구조체를 분해해 필드마다 가정을 하나씩 추가한다. 구조체에는 생성자가 하나뿐이므로 구조체에 {kw}`cases`를 적용해도 목표의 수가 늘어나지 않는다.
 
-Because {anchorName splitList_shorter_le3}`ih` is a proof of {lit}`List.length (splitList xs).fst ≤ List.length xs ∧ List.length (splitList xs).snd ≤ List.length xs`, using {anchorTerm splitList_shorter_le3}`cases ih` results in an assumption that {lit}`List.length (splitList xs).fst ≤ List.length xs` and an assumption that {lit}`List.length (splitList xs).snd ≤ List.length xs`:
+{anchorName splitList_shorter_le3}`ih`는 {lit}`List.length (splitList xs).fst ≤ List.length xs ∧ List.length (splitList xs).snd ≤ List.length xs`의 증명이므로 {anchorTerm splitList_shorter_le3}`cases ih`를 실행하면 {lit}`List.length (splitList xs).fst ≤ List.length xs`이라는 가정과 {lit}`List.length (splitList xs).snd ≤ List.length xs`이라는 가정이 생긴다.
 ```anchor splitList_shorter_le3
 theorem splitList_shorter_le (lst : List α) :
     (splitList lst).fst.length ≤ lst.length ∧
@@ -246,7 +220,7 @@ right✝ : (splitList xs).snd.length ≤ xs.length
 ⊢ (splitList xs).snd.length ≤ xs.length ∧ (splitList xs).fst.length ≤ xs.length + 1
 ```
 
-Because the goal of the proof is also an {anchorName AndUse}`And`, the {kw}`constructor` tactic can be used to apply {anchorName AndUse}`And.intro`, resulting in a goal for each argument:
+증명할 목표 역시 {anchorName AndUse}`And`이므로 {kw}`constructor` 택틱으로 {anchorName AndUse}`And.intro`를 적용할 수 있다. 그러면 생성자의 인수마다 목표가 하나씩 생긴다.
 ```anchor splitList_shorter_le4
 theorem splitList_shorter_le (lst : List α) :
     (splitList lst).fst.length ≤ lst.length ∧
@@ -277,7 +251,7 @@ right✝ : (splitList xs).snd.length ≤ xs.length
 ⊢ (splitList xs).fst.length ≤ xs.length + 1
 ```
 
-The {anchorTerm splitList_shorter_le5}`left` goal is identical to the {lit}`left✝` assumption, so the {kw}`assumption` tactic dispatches it:
+{anchorTerm splitList_shorter_le5}`left` 목표는 {lit}`left✝` 가정과 같으므로 {kw}`assumption` 택틱으로 해결한다.
 ```anchor splitList_shorter_le5
 theorem splitList_shorter_le (lst : List α) :
     (splitList lst).fst.length ≤ lst.length ∧
@@ -302,19 +276,16 @@ right✝ : (splitList xs).snd.length ≤ xs.length
 ```
 
 
-The {anchorTerm splitList_shorter_le}`right` goal resembles the {lit}`right✝` assumption, except the goal adds a {anchorTerm le_succ_of_le}`+ 1` only to the length of the input list.
-It's time to prove that the inequality holds.
+{anchorTerm splitList_shorter_le}`right` 목표는 {lit}`right✝` 가정과 비슷하지만 입력 리스트의 길이에만 {anchorTerm le_succ_of_le}`+ 1`이 붙었다. 이제 이 부등식이 성립한다는 것을 증명해 보자.
 
-## Adding One to the Greater Side
+## 큰 쪽에 1 더하기
 %%%
 tag := "le-succ-of-le"
 %%%
 
-The inequality needed to prove {anchorName splitList_shorter_le}`splitList_shorter_le` is {anchorTerm le_succ_of_le_statement}`∀(n m : Nat), n ≤ m → n ≤ m + 1`.
-The incoming assumption that {anchorTerm le_succ_of_le_statement}`n ≤ m` essentially tracks the difference between {anchorName le_succ_of_le_statement}`n` and {anchorName le_succ_of_le_statement}`m` in the number of {anchorName le_succ_of_le_apply}`Nat.le.step` constructors.
-Thus, the proof should add an extra {anchorName le_succ_of_le_apply}`Nat.le.step` in the base case.
+{anchorName splitList_shorter_le}`splitList_shorter_le`의 증명에 필요한 부등식은 {anchorTerm le_succ_of_le_statement}`∀(n m : Nat), n ≤ m → n ≤ m + 1`이다. {anchorTerm le_succ_of_le_statement}`n ≤ m`라는 가정에는 사실상 {anchorName le_succ_of_le_statement}`n`과 {anchorName le_succ_of_le_statement}`m`의 차이가 {anchorName le_succ_of_le_apply}`Nat.le.step` 생성자의 개수로 기록되어 있다. 따라서 기초 단계에서 {anchorName le_succ_of_le_apply}`Nat.le.step`을 하나 더 붙이면 된다.
 
-Starting out, the statement reads:
+먼저 정리를 서술한다.
 ```anchor le_succ_of_le0
 theorem Nat.le_succ_of_le : n ≤ m → n ≤ m + 1 := by
   skip
@@ -325,7 +296,7 @@ n m : Nat
 ⊢ n ≤ m → n ≤ m + 1
 ```
 
-The first step is to introduce a name for the assumption that {anchorTerm le_succ_of_le1}`n ≤ m`:
+첫 단계는 {anchorTerm le_succ_of_le1}`n ≤ m`라는 가정을 도입하면서 이름을 붙이는 것이다.
 ```anchor le_succ_of_le1
 theorem Nat.le_succ_of_le : n ≤ m → n ≤ m + 1 := by
   intro h
@@ -337,7 +308,7 @@ h : n ≤ m
 ⊢ n ≤ m + 1
 ```
 
-The proof is by induction on this assumption:
+이 가정에 대한 귀납법으로 증명한다.
 ```anchor le_succ_of_le2a
 theorem Nat.le_succ_of_le : n ≤ m → n ≤ m + 1 := by
   intro h
@@ -345,14 +316,14 @@ theorem Nat.le_succ_of_le : n ≤ m → n ≤ m + 1 := by
   | refl => skip
   | step _ ih => skip
 ```
-In the case for {anchorName le_succ_of_le2a}`refl`, where {lit}`n = m`, the goal is to prove that {lit}`n ≤ n + 1`:
+{anchorName le_succ_of_le2a}`refl`의 경우에는 {lit}`n = m`이므로 목표는 {lit}`n ≤ n + 1`를 증명하는 것이다.
 ```anchorError le_succ_of_le2a
 unsolved goals
 case refl
 n m : Nat
 ⊢ n ≤ n + 1
 ```
-In the case for {anchorName le_succ_of_le2b}`step`, the goal is to prove that {anchorTerm le_succ_of_le2b}`n ≤ m + 1` under the assumption that {anchorTerm le_succ_of_le2b}`n ≤ m`:
+{anchorName le_succ_of_le2b}`step`의 경우에는 {anchorTerm le_succ_of_le2b}`n ≤ m`라는 가정 아래 {anchorTerm le_succ_of_le2b}`n ≤ m + 1`을 증명해야 한다.
 ```anchorError le_succ_of_le2b
 unsolved goals
 case step
@@ -362,7 +333,7 @@ ih : n ≤ m✝ + 1
 ⊢ n ≤ m✝.succ + 1
 ```
 
-For the {anchorName le_succ_of_le3}`refl` case, the {anchorName le_succ_of_le3}`step` constructor can be applied:
+{anchorName le_succ_of_le3}`refl`의 경우에는 {anchorName le_succ_of_le3}`step` 생성자를 적용할 수 있다.
 ```anchor le_succ_of_le3
 theorem Nat.le_succ_of_le : n ≤ m → n ≤ m + 1 := by
   intro h
@@ -376,7 +347,7 @@ case refl
 n m : Nat
 ⊢ n.le n
 ```
-After {anchorName Nat.le_ctors}`step`, {anchorName Nat.le_ctors}`refl` can be used, which leaves only the goal for {anchorName le_succ_of_le4}`step`:
+{anchorName Nat.le_ctors}`step`을 적용한 뒤 {anchorName Nat.le_ctors}`refl`을 쓰면 {anchorName le_succ_of_le4}`step`의 경우에 대한 목표만 남는다.
 ```anchor le_succ_of_le4
 theorem Nat.le_succ_of_le : n ≤ m → n ≤ m + 1 := by
   intro h
@@ -393,7 +364,7 @@ ih : n ≤ m✝ + 1
 ⊢ n ≤ m✝.succ + 1
 ```
 
-For the step, applying the {anchorName Nat.le_ctors}`step` constructor transforms the goal into the induction hypothesis:
+귀납 단계에서는 {anchorName Nat.le_ctors}`step` 생성자를 적용하면 목표가 귀납 가정과 같아진다.
 ```anchor le_succ_of_le5
 theorem Nat.le_succ_of_le : n ≤ m → n ≤ m + 1 := by
   intro h
@@ -410,7 +381,7 @@ ih : n ≤ m✝ + 1
 ⊢ n.le (m✝ + 1)
 ```
 
-The final proof is as follows:
+완성된 증명은 다음과 같다.
 
 ```anchor le_succ_of_le
 theorem Nat.le_succ_of_le : n ≤ m → n ≤ m + 1 := by
@@ -420,8 +391,7 @@ theorem Nat.le_succ_of_le : n ≤ m → n ≤ m + 1 := by
   | step => constructor; assumption
 ```
 
-To reveal what's going on behind the scenes, the {kw}`apply` and {kw}`exact` tactics can be used to indicate exactly which constructor is being applied.
-The {kw}`apply` tactic solves the current goal by applying a function or constructor whose return type matches, creating new goals for each argument that was not provided, while {kw}`exact` fails if any new goals would be needed:
+내부에서 어떤 일이 일어나는지 드러내려면 {kw}`apply`와 {kw}`exact`로 적용할 생성자를 직접 지정할 수 있다. {kw}`apply`는 반환 타입이 현재 목표와 일치하는 함수나 생성자를 적용해 목표를 해결하고, 제공하지 않은 인수마다 새 목표를 만든다. 반면 {kw}`exact`는 새 목표가 조금이라도 필요하면 실패한다.
 
 ```anchor le_succ_of_le_apply
 theorem Nat.le_succ_of_le : n ≤ m → n ≤ m + 1 := by
@@ -431,24 +401,22 @@ theorem Nat.le_succ_of_le : n ≤ m → n ≤ m + 1 := by
   | step _ ih => apply Nat.le.step; exact ih
 ```
 
-The proof can be golfed:
+택틱 골프로 증명을 줄일 수도 있다.
 
 ```anchor le_succ_of_le_golf
 theorem Nat.le_succ_of_le (h : n ≤ m) : n ≤ m + 1:= by
   induction h <;> repeat (first | constructor | assumption)
 ```
-In this short tactic script, both goals introduced by {kw}`induction` are addressed using {anchorTerm le_succ_of_le_golf}`repeat (first | constructor | assumption)`.
-The tactic {lit}`first | T1 | T2 | ... | Tn` means to use try {lit}`T1` through {lit}`Tn` in order, using the first tactic that succeeds.
-In other words, {anchorTerm le_succ_of_le_golf}`repeat (first | constructor | assumption)` applies constructors as long as it can, and then attempts to solve the goal using an assumption.
+이 짧은 스크립트는 {kw}`induction`이 만든 두 목표를 모두 {anchorTerm le_succ_of_le_golf}`repeat (first | constructor | assumption)`로 처리한다. {lit}`first | T1 | T2 | ... | Tn`은 {lit}`T1`부터 {lit}`Tn`까지 차례로 시도해 처음 성공한 택틱을 쓰라는 뜻이다. 따라서 {anchorTerm le_succ_of_le_golf}`repeat (first | constructor | assumption)`은 생성자를 적용할 수 있는 동안 계속 적용하고, 더 적용할 수 없으면 가정으로 목표를 해결해 본다.
 
-The proof can be shortened even further by using {tactic}`grind`, which includes a solver for linear arithmetic:
+선형 산술을 다루는 풀이기를 내장한 {tactic}`grind`를 쓰면 증명을 더 줄일 수 있다.
 
 ```anchor le_succ_of_le_grind
 theorem Nat.le_succ_of_le (h : n ≤ m) : n ≤ m + 1:= by
   grind
 ```
 
-Finally, the proof can be written as a recursive function:
+끝으로 증명을 재귀 함수로도 작성할 수 있다.
 
 ```anchor le_succ_of_le_recursive
 theorem Nat.le_succ_of_le : n ≤ m → n ≤ m + 1
@@ -456,18 +424,14 @@ theorem Nat.le_succ_of_le : n ≤ m → n ≤ m + 1
   | .step h => .step (Nat.le_succ_of_le h)
 ```
 
-Each style of proof can be appropriate to different circumstances.
-The detailed proof script is useful in cases where beginners may be reading the code, or where the steps of the proof provide some kind of insight.
-The short, highly-automated proof script is typically easier to maintain, because automation is frequently both flexible and robust in the face of small changes to definitions and datatypes.
-The recursive function is typically both harder to understand from the perspective of mathematical proofs and harder to maintain, but it can be a useful bridge for programmers who are beginning to work with interactive theorem proving.
+어떤 증명 방식이 알맞은지는 상황에 따라 다르다. 초보자가 읽을 코드이거나 증명의 각 단계가 이해의 실마리를 준다면 상세한 택틱 스크립트가 유용하다. 자동화를 많이 활용한 짧은 스크립트는 대개 유지 보수가 쉽다. 정의나 데이터 타입이 조금 바뀌어도 자동화가 유연하게 대응해 증명이 여전히 작동하는 경우가 많기 때문이다. 재귀 함수는 보통 수학적 증명으로 읽기도, 유지 보수하기도 더 어렵다. 다만 대화형 정리 증명을 처음 배우는 프로그래머에게는 익숙한 프로그래밍과 증명을 연결해 준다.
 
-## Finishing the Proof
+## 증명 마무리하기
 %%%
 tag := "finishing-splitList-shorter-proof"
 %%%
 
-Now that both helper theorems have been proved, the rest of {anchorName splitList_shorter_le5}`splitList_shorter_le` will be completed quickly.
-The current proof state has one goal remaining:
+두 보조 정리를 증명했으므로 이제 {anchorName splitList_shorter_le5}`splitList_shorter_le`의 나머지 부분은 금방 마칠 수 있다. 현재 증명 상태에는 목표가 하나 남아 있다.
 ```anchorError splitList_shorter_le5
 unsolved goals
 case cons.intro.right
@@ -479,7 +443,7 @@ right✝ : (splitList xs).snd.length ≤ xs.length
 ⊢ (splitList xs).fst.length ≤ xs.length + 1
 ```
 
-Using {anchorName splitList_shorter_le}`Nat.le_succ_of_le` together with the {lit}`right✝` assumption completes the proof:
+{anchorName splitList_shorter_le}`Nat.le_succ_of_le`와 가정 {lit}`right✝`을 함께 쓰면 증명이 끝난다.
 
 ```anchor splitList_shorter_le
 theorem splitList_shorter_le (lst : List α) :
@@ -497,7 +461,7 @@ theorem splitList_shorter_le (lst : List α) :
       assumption
 ```
 
-The next step is to return to the actual theorem that is needed to prove that merge sort terminates: that so long as a list has at least two entries, both results of splitting it are strictly shorter.
+이제 병합 정렬의 종료성을 증명할 때 실제로 필요한 정리로 돌아가자. 원소가 두 개 이상인 리스트를 나누면 결과 리스트 두 개가 모두 입력 리스트보다 짧다는 정리다.
 ```anchor splitList_shorter_start
 theorem splitList_shorter (lst : List α) (_ : lst.length ≥ 2) :
     (splitList lst).fst.length < lst.length ∧
@@ -511,8 +475,7 @@ lst : List α
 x✝ : lst.length ≥ 2
 ⊢ (splitList lst).fst.length < lst.length ∧ (splitList lst).snd.length < lst.length
 ```
-Pattern matching works just as well in tactic scripts as it does in programs.
-Because {anchorName splitList_shorter_1}`lst` has at least two entries, they can be exposed with {kw}`match`, which also refines the type through dependent pattern matching:
+택틱 스크립트에서도 프로그램에서처럼 패턴 매칭을 쓸 수 있다. {anchorName splitList_shorter_1}`lst`에는 원소가 적어도 두 개 있으므로 {kw}`match`로 그 두 원소를 꺼낼 수 있다. 이때 의존 패턴 매칭을 통해 타입도 구체화된다.
 ```anchor splitList_shorter_1
 theorem splitList_shorter (lst : List α) (_ : lst.length ≥ 2) :
     (splitList lst).fst.length < lst.length ∧
@@ -531,7 +494,7 @@ x✝ : (x :: y :: xs).length ≥ 2
 ⊢ (splitList (x :: y :: xs)).fst.length < (x :: y :: xs).length ∧
   (splitList (x :: y :: xs)).snd.length < (x :: y :: xs).length
 ```
-Simplifying using {anchorName splitList}`splitList` removes {anchorName splitList_shorter_2}`x` and {anchorName splitList_shorter_2}`y`, resulting in the computed lengths of lists each gaining a {anchorTerm le_succ_of_le}`+ 1`:
+{anchorName splitList}`splitList`의 정의로 단순화하면 {anchorName splitList_shorter_2}`x`와 {anchorName splitList_shorter_2}`y`가 사라지고 리스트 길이를 계산한 식에 각각 {anchorTerm le_succ_of_le}`+ 1`이 붙는다.
 ```anchor splitList_shorter_2
 theorem splitList_shorter (lst : List α) (_ : lst.length ≥ 2) :
     (splitList lst).fst.length < lst.length ∧
@@ -549,7 +512,7 @@ xs : List α
 x✝ : (x :: y :: xs).length ≥ 2
 ⊢ (splitList xs).fst.length < xs.length + 1 ∧ (splitList xs).snd.length < xs.length + 1
 ```
-Replacing {anchorTerm splitList_shorter_2b}`simp` with {anchorTerm splitList_shorter_2b}`simp +arith` removes these {anchorTerm le_succ_of_le}`+ 1`s, because {anchorTerm splitList_shorter_2b}`simp +arith` makes use of the fact that {anchorTerm Nat.lt_imp}`n + 1 < m + 1` implies {anchorTerm Nat.lt_imp}`n < m`:
+{anchorTerm splitList_shorter_2b}`simp` 대신 {anchorTerm splitList_shorter_2b}`simp +arith`을 쓰면 이렇게 붙은 {anchorTerm le_succ_of_le}`+ 1`이 사라진다. {anchorTerm splitList_shorter_2b}`simp +arith`은 {anchorTerm Nat.lt_imp}`n + 1 < m + 1`이면 {anchorTerm Nat.lt_imp}`n < m`라는 사실을 이용하기 때문이다.
 ```anchor splitList_shorter_2b
 theorem splitList_shorter (lst : List α) (_ : lst.length ≥ 2) :
     (splitList lst).fst.length < lst.length ∧
@@ -567,7 +530,7 @@ xs : List α
 x✝ : (x :: y :: xs).length ≥ 2
 ⊢ (splitList xs).fst.length ≤ xs.length ∧ (splitList xs).snd.length ≤ xs.length
 ```
-This goal now matches {anchorName splitList_shorter}`splitList_shorter_le`, which can be used to conclude the proof:
+이제 목표가 {anchorName splitList_shorter}`splitList_shorter_le`와 일치하므로 이 정리로 증명을 마무리할 수 있다.
 
 ```anchor splitList_shorter
 theorem splitList_shorter (lst : List α) (_ : lst.length ≥ 2) :
@@ -579,7 +542,7 @@ theorem splitList_shorter (lst : List α) (_ : lst.length ≥ 2) :
     apply splitList_shorter_le
 ```
 
-The facts needed to prove that {anchorName mergeSort}`mergeSort` terminates can be pulled out of the resulting {anchorName AndUse}`And`:
+그 결과로 얻은 {anchorName AndUse}`And`에서 {anchorName mergeSort}`mergeSort`의 종료성 증명에 필요한 두 사실을 각각 꺼낼 수 있다.
 
 ```anchor splitList_shorter_sides
 theorem splitList_shorter_fst (lst : List α) (h : lst.length ≥ 2) :
@@ -591,14 +554,14 @@ theorem splitList_shorter_snd (lst : List α) (h : lst.length ≥ 2) :
   splitList_shorter lst h |>.right
 ```
 
-## A Simpler Proof
+## 더 간단한 증명
 %%%
 tag := "splitList-shorter-le-simpler-proof"
 %%%
 
 
 :::paragraph
-Instead of using ordinary induction, {anchorName splitList_shorter_le_funInd1}`splitList_shorter_le` can be proved using functional induction, resulting in one case for each branch of {anchorName splitList}`splitList`:
+보통의 귀납법 대신 함수적 귀납법으로 {anchorName splitList_shorter_le_funInd1}`splitList_shorter_le`를 증명할 수도 있다. 그러면 {anchorName splitList}`splitList`의 각 분기에 해당하는 경우가 하나씩 생긴다.
 ```anchor splitList_shorter_le_funInd1
 theorem splitList_shorter_le (lst : List α) :
     (splitList lst).fst.length ≤ lst.length ∧
@@ -607,16 +570,14 @@ theorem splitList_shorter_le (lst : List α) :
   | case1 => skip
   | case2 x xs a b splitEq ih => skip
 ```
-The first case matches the base case of {anchorName splitList}`splitList`.
-_Both_ applications of {anchorName splitList}`splitList` have been replaced by the result of this first branch:
+첫 번째 경우는 {anchorName splitList}`splitList`의 기저 사례와 일치한다. {anchorName splitList}`splitList`를 적용한 두 식이 _모두_ 첫 번째 분기의 결과로 바뀌었다.
 ```anchorError splitList_shorter_le_funInd1
 unsolved goals
 case case1
 α : Type u_1
 ⊢ ([], []).fst.length ≤ [].length ∧ ([], []).snd.length ≤ [].length
 ```
-The second case matches the recursive branch of {anchorName splitList}`splitList`.
-In addition to the induction hypothesis, the value of the {anchorTerm splitList}`let` in {anchorName splitList}`splitList` is tracked in an assumption:
+두 번째 경우는 {anchorName splitList}`splitList`의 재귀 분기에 해당한다. 귀납 가정뿐 아니라 {anchorName splitList}`splitList`의 {anchorTerm splitList}`let`에서 정의한 값도 가정에 기록되어 있다.
 ```anchorError splitList_shorter_le_funInd1
 unsolved goals
 case case2
@@ -629,8 +590,7 @@ ih : (splitList xs).fst.length ≤ xs.length ∧ (splitList xs).snd.length ≤ x
 ```
 :::
 
-While the second case looks a bit complicated, everything needed to complete the proof is present.
-Indeed, {tactic}`grind` can prove both goals immediately:
+두 번째 경우가 다소 복잡해 보여도 증명을 완성하는 데 필요한 정보는 이미 모두 있다. 실제로 {tactic}`grind`는 두 목표를 곧바로 증명한다.
 ```anchor splitList_shorter_le_funInd2
 theorem splitList_shorter_le (lst : List α) :
     (splitList lst).fst.length ≤ lst.length ∧
@@ -638,24 +598,16 @@ theorem splitList_shorter_le (lst : List α) :
   fun_induction splitList <;> grind
 ```
 
-# Merge Sort Terminates
+# 병합 정렬의 종료성
 %%%
 tag := "merge-sort-terminates"
 %%%
 
-Merge sort has two recursive calls, one for each sub-list returned by {anchorName splitList}`splitList`.
-Each recursive call will require a proof that the length of the list being passed to it is shorter than the length of the input list.
-It's usually convenient to write a termination proof in two steps: first, write down the propositions that will allow Lean to verify termination, and then prove them.
-Otherwise, it's possible to put a lot of effort into proving the propositions, only to find out that they aren't quite what's needed to establish that the recursive calls are on smaller inputs.
+병합 정렬에는 재귀 호출이 두 개 있다. {anchorName splitList}`splitList`가 반환하는 두 부분 리스트 각각을 인수로 호출한다. 어느 호출에서든 전달하는 리스트가 입력 리스트보다 짧다는 증명이 필요하다. 종료성 증명은 대개 두 단계로 나누면 편리하다. 먼저 어떤 명제가 주어지면 Lean이 종료성을 확인할 수 있는지 적어 보고, 그다음 그 명제를 증명한다. 그렇지 않으면 애써 증명을 마친 다음에야 그 명제로는 재귀 호출의 입력이 더 작다는 사실을 보일 수 없다는 것을 알게 될 수 있다.
 
-The {lit}`sorry` tactic can prove any goal, even false ones.
-It isn't intended for use in production code or final proofs, but it is a convenient way to “sketch out” a proof or program ahead of time.
-Any definitions or theorems that use {lit}`sorry` are annotated with a warning.
+{lit}`sorry` 택틱은 거짓인 목표까지도 증명한 것으로 처리한다. 실제로 사용할 코드나 완성된 증명을 위한 택틱은 아니지만, 증명이나 프로그램의 윤곽을 미리 잡을 때 편리하다. {lit}`sorry`를 사용한 정의나 정리에는 경고가 붙는다.
 
-The initial sketch of {anchorName mergeSortSorry}`mergeSort`'s termination argument that uses {lit}`sorry` can be written by copying the goals that Lean couldn't prove into {kw}`have`-expressions.
-In Lean, {kw}`have` is similar to {kw}`let`.
-When using {kw}`have`, the name is optional.
-Typically, {kw}`let` is used to define names that refer to interesting values, while {kw}`have` is used to locally prove propositions that can be found when Lean is searching for evidence that an array lookup is in-bounds or that a function terminates.
+{anchorName mergeSortSorry}`mergeSort`의 종료성 증명을 {lit}`sorry`를 써서 대략 작성해 보자. Lean이 증명하지 못한 목표를 복사해 {kw}`have` 식에 넣으면 된다. Lean에서 {kw}`have`는 {kw}`let`과 비슷하지만 {kw}`have`에서는 이름을 생략할 수 있다. 보통 {kw}`let`은 쓸모 있는 값에 이름을 붙일 때 쓴다. {kw}`have`는 지역적으로 명제를 증명해 둘 때 쓴다. 이렇게 해 두면 배열 조회가 범위 안에 있거나 함수가 종료한다는 증거를 찾을 때 Lean이 그 명제를 이용할 수 있다.
 ```anchor mergeSortSorry
 def mergeSort [Ord α] (xs : List α) : List α :=
   if h : xs.length < 2 then
@@ -671,13 +623,13 @@ def mergeSort [Ord α] (xs : List α) : List α :=
     merge (mergeSort halves.fst) (mergeSort halves.snd)
 termination_by xs.length
 ```
-The warning is located on the name {anchorName mergeSortSorry}`mergeSort`:
+경고는 {anchorName mergeSortSorry}`mergeSort`라는 이름에 표시된다.
 ```anchorWarning mergeSortSorry
 declaration uses `sorry`
 ```
-Because there are no errors, the proposed propositions are enough to establish termination.
+오류가 없으므로 제시한 명제들만 증명하면 종료성을 보이기에 충분하다.
 
-The proofs begin by applying the helper theorems:
+먼저 보조 정리들을 적용해 보자.
 ```anchor mergeSortNeedsGte
 def mergeSort [Ord α] (xs : List α) : List α :=
   if h : xs.length < 2 then
@@ -693,7 +645,7 @@ def mergeSort [Ord α] (xs : List α) : List α :=
     merge (mergeSort halves.fst) (mergeSort halves.snd)
 termination_by xs.length
 ```
-Both proofs fail, because {anchorName mergeSortNeedsGte}`splitList_shorter_fst` and {anchorName mergeSortNeedsGte}`splitList_shorter_snd` both require a proof that {anchorTerm mergeSortGteStarted}`xs.length ≥ 2`:
+두 증명 모두 실패한다. {anchorName mergeSortNeedsGte}`splitList_shorter_fst`와 {anchorName mergeSortNeedsGte}`splitList_shorter_snd` 모두 {anchorTerm mergeSortGteStarted}`xs.length ≥ 2`라는 증명이 필요하기 때문이다.
 ```anchorError mergeSortNeedsGte
 unsolved goals
 α : Type ?u.3
@@ -703,7 +655,7 @@ h : ¬xs.length < 2
 halves : List α × List α := ⋯
 ⊢ xs.length ≥ 2
 ```
-To check that this will be enough to complete the proof, add it using {lit}`sorry` and check for errors:
+이 사실만 있으면 증명을 마칠 수 있는지 확인하려면 {lit}`sorry`로 이 사실을 추가한 뒤 오류가 발생하는지 살펴본다.
 ```anchor mergeSortGteStarted
 def mergeSort [Ord α] (xs : List α) : List α :=
   if h : xs.length < 2 then
@@ -722,14 +674,12 @@ def mergeSort [Ord α] (xs : List α) : List α :=
     merge (mergeSort halves.fst) (mergeSort halves.snd)
 termination_by xs.length
 ```
-Once again, there is only a warning.
+이번에도 경고만 나온다.
 ```anchorWarning mergeSortGteStarted
 declaration uses `sorry`
 ```
 
-There is one promising assumption available: {lit}`h : ¬List.length xs < 2`, which comes from the {kw}`if`.
-Clearly, if it is not the case that {anchorTerm mergeSort}`xs.length < 2`, then {anchorTerm mergeSort}`xs.length ≥ 2`.
-The {anchorTerm mergeSort}`grind` tactic solves this goal, and the program is now complete:
+쓸 만한 가정이 하나 있다. {kw}`if`에서 얻은 {lit}`h : ¬List.length xs < 2`이다. {anchorTerm mergeSort}`xs.length < 2`가 성립하지 않으면 {anchorTerm mergeSort}`xs.length ≥ 2`임은 분명하다. {anchorTerm mergeSort}`grind` 택틱으로 이 목표를 해결하면 프로그램이 완성된다.
 
 ```anchor mergeSort
 def mergeSort [Ord α] (xs : List α) : List α :=
@@ -751,7 +701,7 @@ def mergeSort [Ord α] (xs : List α) : List α :=
 termination_by xs.length
 ```
 
-The function can be tested on examples:
+몇 가지 예제에 함수를 적용해 볼 수 있다.
 ```anchor mergeSortRocks
 #eval mergeSort ["soapstone", "geode", "mica", "limestone"]
 ```
@@ -765,16 +715,14 @@ The function can be tested on examples:
 [3, 5, 15, 22]
 ```
 
-# Division as Iterated Subtraction
+# 뺄셈을 반복해 나누기
 %%%
 tag := "division-as-iterated-subtraction"
 %%%
 
-Just as multiplication is iterated addition and exponentiation is iterated multiplication, division can be understood as iterated subtraction.
-The {ref "recursive-functions"}[very first description of recursive functions in this book] presents a version of division that terminates when the divisor is not zero, but that Lean does not accept.
-Proving that division terminates requires the use of a fact about inequalities.
+곱셈을 덧셈의 반복으로, 거듭제곱을 곱셈의 반복으로 볼 수 있듯이 나눗셈도 뺄셈의 반복으로 이해할 수 있다. {ref "recursive-functions"}[이 책에서 재귀 함수를 처음 소개한 절]에서는 나누는 수가 0이 아니면 종료하지만 Lean이 받아들이지 않는 나눗셈 함수를 살펴보았다. 나눗셈이 종료한다는 것을 증명하려면 부등식에 관한 성질 하나가 필요하다.
 
-Lean cannot prove that this definition of division terminates:
+Lean은 다음 나눗셈 정의가 종료한다는 것을 증명하지 못한다.
 ```anchor divTermination (module := Examples.ProgramsProofs.Div)
 def div (n k : Nat) : Nat :=
   if n < k then
@@ -804,11 +752,10 @@ h✝ : ¬n < k
 ⊢ n - k < n
 ```
 
-That's a good thing, because it doesn't!
-When {anchorName divTermination (module:=Examples.ProgramsProofs.Div)}`k` is {anchorTerm divTermination (module:=Examples.ProgramsProofs.Div)}`0`, value of {anchorName divTermination (module:=Examples.ProgramsProofs.Div)}`n` does not decrease, so the program is an infinite loop.
+실제로 항상 종료하는 함수가 아니니 당연한 결과다! {anchorName divTermination (module:=Examples.ProgramsProofs.Div)}`k`가 {anchorTerm divTermination (module:=Examples.ProgramsProofs.Div)}`0`이면 {anchorName divTermination (module:=Examples.ProgramsProofs.Div)}`n`의 값이 줄어들지 않아 무한히 반복한다.
 
 :::paragraph
-Rewriting the function to take evidence that {anchorName divRecursiveWithProof (module:=Examples.ProgramsProofs.Div)}`k` is not {anchorTerm divRecursiveNeedsProof (module:=Examples.ProgramsProofs.Div)}`0` allows Lean to automatically prove termination:
+{anchorName divRecursiveWithProof (module:=Examples.ProgramsProofs.Div)}`k`가 {anchorTerm divRecursiveNeedsProof (module:=Examples.ProgramsProofs.Div)}`0`이 아니라는 증거를 받도록 함수를 다시 작성하면 Lean이 종료성을 자동으로 증명할 수 있다.
 
 ```anchor divRecursiveNeedsProof (module := Examples.ProgramsProofs.Div)
 def div (n k : Nat) (ok : k ≠ 0) : Nat :=
@@ -819,8 +766,7 @@ def div (n k : Nat) (ok : k ≠ 0) : Nat :=
 ```
 :::
 
-This definition of {anchorName divRecursiveWithProof (module:=Examples.ProgramsProofs.Div)}`div` terminates because the first argument {anchorName divRecursiveWithProof (module:=Examples.ProgramsProofs.Div)}`n` is smaller on each recursive call.
-This can be expressed using a {kw}`termination_by` clause:
+이렇게 정의한 {anchorName divRecursiveWithProof (module:=Examples.ProgramsProofs.Div)}`div`가 종료하는 이유는 재귀 호출마다 첫 번째 인수 {anchorName divRecursiveWithProof (module:=Examples.ProgramsProofs.Div)}`n`이 작아지기 때문이다. 이를 {kw}`termination_by` 절로 표현할 수 있다.
 
 
 ```anchor divRecursiveWithProof (module := Examples.ProgramsProofs.Div)
@@ -833,16 +779,16 @@ termination_by n
 ```
 
 
-# Exercises
+# 연습문제
 %%%
 tag := "inequalities-exercises"
 %%%
 
-Prove the following theorems without using {tactic}`grind`:
+{tactic}`grind`를 사용하지 않고 다음 정리들을 증명하라.
 
- * For all natural numbers $`n`, $`0 < n + 1`.
- * For all natural numbers $`n`, $`0 \leq n`.
- * For all natural numbers $`n` and $`k`, $`(n + 1) - (k + 1) = n - k`
- * For all natural numbers $`n` and $`k`, if $`k < n` then $`n \neq 0`
- * For all natural numbers $`n`, $`n - n = 0`
- * For all natural numbers $`n` and $`k`, if $`n + 1 < k` then $`n < k`
+ * 모든 자연수 $`n`에 대해 $`0 < n + 1`이다.
+ * 모든 자연수 $`n`에 대해 $`0 \leq n`이다.
+ * 모든 자연수 $`n`과 $`k`에 대해 $`(n + 1) - (k + 1) = n - k`이다.
+ * 모든 자연수 $`n`과 $`k`에 대해 $`k < n`이면 $`n \neq 0`이다.
+ * 모든 자연수 $`n`에 대해 $`n - n = 0`이다.
+ * 모든 자연수 $`n`과 $`k`에 대해 $`n + 1 < k`이면 $`n < k`이다.

@@ -10,48 +10,39 @@ open FPLean
 set_option verso.exampleProject "../examples"
 set_option verso.exampleModule "Examples.DependentTypes.Pitfalls"
 
-#doc (Manual) "Pitfalls of Programming with Dependent Types" =>
+#doc (Manual) "의존 타입 프로그래밍에서 주의할 점" =>
 %%%
+file := "Pitfalls-of-Programming-with-Dependent-Types"
 tag := "dependent-type-pitfalls"
 %%%
 
-The flexibility of dependent types allows more useful programs to be accepted by a type checker, because the language of types is expressive enough to describe variations that less-expressive type systems cannot.
-At the same time, the ability of dependent types to express very fine-grained specifications allows more buggy programs to be rejected by a type checker.
-This power comes at a cost.
+의존 타입은 표현력이 낮은 타입 시스템이 기술하지 못하는 차이까지 나타낼 수 있다. 그만큼 타입 검사기가 받아들일 수 있는 유용한 프로그램이 늘어난다. 동시에 명세를 아주 세밀하게 표현할 수 있으므로 잘못된 프로그램을 더 많이 걸러 낼 수도 있다. 다만 이런 표현력에는 대가가 따른다.
 
-The close coupling between the internals of type-returning functions such as {anchorName Row (module:=Examples.DependentTypes.DB)}`Row` and the types that they produce is an instance of a bigger difficulty: the distinction between the interface and the implementation of functions begins to break down when functions are used in types.
-Normally, all refactorings are valid as long as they don't change the type signature or input-output behavior of a function.
-Functions can be rewritten to use more efficient algorithms and data structures, bugs can be fixed, and code clarity can be improved without breaking client code.
-When the function is used in a type, however, the internals of the function's implementation become part of the type, and thus part of the _interface_ to another program.
+{anchorName Row (module:=Examples.DependentTypes.DB)}`Row`처럼 타입을 반환하는 함수의 내부 구현과 그 함수가 만드는 타입이 밀접하게 얽히는 데에는 더 일반적인 어려움이 숨어 있다. 타입에서 함수를 쓰기 시작하면 인터페이스와 구현의 경계가 흐려진다는 점이다. 보통은 함수의 타입 시그니처와 입력에 따른 출력이 그대로이면 자유롭게 리팩터링할 수 있다. 호출하는 코드를 깨뜨리지 않고 알고리즘이나 자료구조를 더 효율적인 것으로 바꾸거나, 버그를 고치거나, 코드를 더 읽기 쉽게 다듬을 수 있다. 하지만 함수를 타입 안에서 쓰면 그 구현이 타입의 일부가 되고, 결국 다른 프로그램이 의존하는 _인터페이스_의 일부가 된다.
 
-As an example, take the following two implementations of addition on {anchorName plusL}`Nat`.
-{anchorName plusL}`Nat.plusL` is recursive on its first argument:
+예를 들어 {anchorName plusL}`Nat`의 덧셈을 구현하는 두 함수를 살펴보자. {anchorName plusL}`Nat.plusL`은 첫 번째 인수를 따라 재귀 호출한다.
 
 ```anchor plusL
 def Nat.plusL : Nat → Nat → Nat
   | 0, k => k
   | n + 1, k => plusL n k + 1
 ```
-{anchorName plusR}`Nat.plusR`, on the other hand, is recursive on its second argument:
+반면 {anchorName plusR}`Nat.plusR`는 두 번째 인수를 따라 재귀 호출한다.
 
 ```anchor plusR
 def Nat.plusR : Nat → Nat → Nat
   | n, 0 => n
   | n, k + 1 => plusR n k + 1
 ```
-Both implementations of addition are faithful to the underlying mathematical concept, and they thus return the same result when given the same arguments.
+두 구현은 모두 수학적 덧셈의 의미에 충실하므로 같은 인수를 주면 같은 결과를 반환한다.
 
-However, these two implementations present quite different interfaces when they are used in types.
-As an example, take a function that appends two {anchorName appendL}`Vect`s.
-This function should return a {anchorName appendL}`Vect` whose length is the sum of the length of the arguments.
-Because {anchorName appendL}`Vect` is essentially a {anchorName moreNames}`List` with a more informative type, it makes sense to write the function just as one would for {anchorName moreNames}`List.append`, with pattern matching and recursion on the first argument.
-Starting with a type signature and initial pattern match pointing at placeholders yields two messages:
+하지만 타입 안에서 쓰면 두 구현의 인터페이스는 사뭇 달라진다. 예를 들어 두 {anchorName appendL}`Vect`를 이어 붙이는 함수를 생각해 보자. 결과는 두 인수의 길이를 더한 길이의 {anchorName appendL}`Vect`여야 한다. {anchorName appendL}`Vect`는 본질적으로 타입에 정보가 더 담긴 {anchorName moreNames}`List`이므로 {anchorName moreNames}`List.append`에서처럼 첫 번째 인수에 패턴 매칭하고 재귀 호출하면 자연스럽다. 먼저 타입 시그니처와 패턴을 쓰고 각 분기에 자리표시자를 넣으면 메시지가 두 개 나온다.
 ```anchor appendL1
 def appendL : Vect α n → Vect α k → Vect α (n.plusL k)
   | .nil, ys => _
   | .cons x xs, ys => _
 ```
-The first message, in the {anchorName moreNames}`nil` case, states that the placeholder should be replaced by a {anchorName appendL}`Vect` with length {lit}`plusL 0 k`:
+{anchorName moreNames}`nil` 분기의 첫 번째 메시지는 자리표시자에 길이가 {lit}`plusL 0 k`인 {anchorName appendL}`Vect`를 넣어야 한다고 알려 준다.
 ```anchorError appendL1
 don't know how to synthesize placeholder
 context:
@@ -60,7 +51,7 @@ n k : Nat
 ys : Vect α k
 ⊢ Vect α (Nat.plusL 0 k)
 ```
-The second message, in the {anchorName moreNames}`cons` case, states that the placeholder should be replaced by a {anchorName appendL}`Vect` with length {lit}`plusL (n✝ + 1) k`:
+{anchorName moreNames}`cons` 분기의 두 번째 메시지는 자리표시자에 길이가 {lit}`plusL (n✝ + 1) k`인 {anchorName appendL}`Vect`를 넣어야 한다고 알려 준다.
 ```anchorError appendL2
 don't know how to synthesize placeholder
 context:
@@ -71,21 +62,16 @@ xs : Vect α n✝
 ys : Vect α k
 ⊢ Vect α ((n✝ + 1).plusL k)
 ```
-The symbol after {lit}`n`, called a _dagger_, is used to indicate names that Lean has internally invented.
-Behind the scenes, pattern matching on the first {anchorName appendL1}`Vect` implicitly caused the value of the first {anchorName plusL}`Nat` to be refined as well, because the index on the constructor {anchorName moreNames}`cons` is {anchorTerm Vect (module:=Examples.DependentTypes)}`n + 1`, with the tail of the {anchorName appendL}`Vect` having length {anchorTerm Vect (module:=Examples.DependentTypes)}`n`.
-Here, {lit}`n✝` represents the {anchorName moreNames}`Nat` that is one less than the argument {anchorName appendL1}`n`.
+{lit}`n` 뒤의 기호를 ‘대거’(dagger)라고 한다. Lean이 내부에서 만들어 낸 이름이라는 표시다. 첫 번째 {anchorName appendL1}`Vect`에 패턴 매칭하면 내부적으로 첫 번째 {anchorName plusL}`Nat` 값도 함께 구체화된다. {anchorName moreNames}`cons` 생성자의 인덱스가 {anchorTerm Vect (module:=Examples.DependentTypes)}`n + 1`이고 {anchorName appendL}`Vect`의 꼬리 길이는 {anchorTerm Vect (module:=Examples.DependentTypes)}`n`이기 때문이다. 여기서 {lit}`n✝`는 인수 {anchorName appendL1}`n`보다 하나 작은 {anchorName moreNames}`Nat` 값을 나타낸다.
 
-# Definitional Equality
+# 정의적 등식
 %%%
 tag := "definitional-equality"
 %%%
 
-In the definition of {anchorName appendL3}`plusL`, there is a pattern case {anchorTerm plusL}`0, k => k`.
-This applies in the length used in the first placeholder, so another way to write the underscore's type {anchorTerm moreNames}`Vect α (Nat.plusL 0 k)` is {anchorTerm moreNames}`Vect α k`.
-Similarly, {anchorName plusL}`plusL` contains a pattern case {anchorTerm plusL}`n + 1, k => plusL n k + 1`.
-This means that the type of the second underscore can be equivalently written {lit}`Vect α (plusL n✝ k + 1)`.
+{anchorName appendL3}`plusL`의 정의에는 {anchorTerm plusL}`0, k => k` 분기가 있다. 첫 번째 자리표시자의 길이에 이 분기가 적용되므로 밑줄의 타입 {anchorTerm moreNames}`Vect α (Nat.plusL 0 k)`를 {anchorTerm moreNames}`Vect α k`로 써도 된다. 마찬가지로 {anchorName plusL}`plusL`에는 {anchorTerm plusL}`n + 1, k => plusL n k + 1` 분기가 있으므로 두 번째 밑줄의 타입은 {lit}`Vect α (plusL n✝ k + 1)`로 써도 동등하다.
 
-To expose what is going on behind the scenes, the first step is to write the {anchorName plusL}`Nat` arguments explicitly, which also results in daggerless error messages because the names are now written explicitly in the program:
+내부에서 일어나는 일을 드러내려면 먼저 {anchorName plusL}`Nat` 인수를 명시적으로 써 보자. 프로그램에 이름을 직접 쓰고 나면 오류 메시지의 이름에서도 대거가 사라진다.
 ```anchor appendL3
 def appendL : (n k : Nat) → Vect α n → Vect α k → Vect α (n.plusL k)
   | 0, k, .nil, ys => _
@@ -109,7 +95,7 @@ xs : Vect α n
 ys : Vect α k
 ⊢ Vect α ((n + 1).plusL k)
 ```
-Annotating the underscores with the simplified versions of the types does not introduce a type error, which means that the types as written in the program are equivalent to the ones that Lean found on its own:
+밑줄에 단순화한 타입을 명시해도 타입 오류가 나지 않는다. 프로그램에 적은 타입이 Lean이 스스로 찾아낸 타입과 동등하다는 뜻이다.
 ```anchor appendL5
 def appendL : (n k : Nat) → Vect α n → Vect α k → Vect α (n.plusL k)
   | 0, k, .nil, ys => (_ : Vect α k)
@@ -134,9 +120,7 @@ ys : Vect α k
 ⊢ Vect α (n.plusL k + 1)
 ```
 
-The first case demands a {anchorTerm appendL5}`Vect α k`, and {anchorName appendL5}`ys` has that type.
-This is parallel to the way that appending the empty list to any other list returns that other list.
-Refining the definition with {anchorName appendL7}`ys` instead of the first underscore yields a program with only one remaining underscore to be filled out:
+첫 번째 분기에 필요한 타입은 {anchorTerm appendL5}`Vect α k`이고 {anchorName appendL5}`ys`의 타입이 바로 그것이다. 빈 리스트에 다른 리스트를 이어 붙이면 두 번째 리스트가 그대로 나오는 것과 같다. 첫 번째 밑줄을 {anchorName appendL7}`ys`로 채우면 이제 밑줄은 하나만 남는다.
 ```anchor appendL7
 def appendL : (n k : Nat) → Vect α n → Vect α k → Vect α (n.plusL k)
   | 0, k, .nil, ys => ys
@@ -153,55 +137,23 @@ ys : Vect α k
 ⊢ Vect α (n.plusL k + 1)
 ```
 
-Something very important has happened here.
-In a context where Lean expected a {anchorTerm moreNames}`Vect α (Nat.plusL 0 k)`, it received a {anchorTerm moreNames}`Vect α k`.
-However, {anchorName plusL}`Nat.plusL` is not an {kw}`abbrev`, so it may seem like it shouldn't be running during type checking.
-Something else is happening.
+여기서 중요한 일이 일어났다. Lean이 {anchorTerm moreNames}`Vect α (Nat.plusL 0 k)`를 기대한 자리에 {anchorTerm moreNames}`Vect α k`를 받았다. 그런데 {anchorName plusL}`Nat.plusL`는 {kw}`abbrev`가 아니므로 타입 검사 중에 실행될 이유가 없어 보인다. 무슨 일이 일어난 걸까?
 
-The key to understanding what's going on is that Lean doesn't just expand {kw}`abbrev`s while type checking.
-It can also perform computation while checking whether two types are equivalent to one another, such that any expression of one type can be used in a context that expects the other type.
-This property is called _definitional equality_, and it is subtle.
+Lean이 타입 검사 중에 하는 일은 {kw}`abbrev`를 펼치는 데 그치지 않는다. 한 타입의 식을 다른 타입이 필요한 자리에 쓸 수 있을 만큼 두 타입이 동등한지 확인할 때 계산을 하기도 한다. 이 미묘한 성질을 *정의적 등식*(definitional equality)이라고 한다.
 
-Certainly, two types that are written identically are considered to be definitionally equal—{anchorName moreNames}`Nat` and {anchorName moreNames}`Nat` or {anchorTerm moreNames}`List String` and {anchorTerm moreNames}`List String` should be considered equal.
-Any two concrete types built from different datatypes are not equal, so {anchorTerm moreNames}`List Nat` is not equal to {anchorName moreNames}`Int`.
-Additionally, types that differ only by renaming internal names are equal, so {anchorTerm moreNames}`(n : Nat) → Vect String n` is the same as {anchorTerm moreNames}`(k : Nat) → Vect String k`.
-Because types can contain ordinary data, definitional equality must also describe when data are equal.
-Uses of the same constructors are equal, so {anchorTerm moreNames}`0` equals {anchorTerm moreNames}`0` and {anchorTerm moreNames}`[5, 3, 1]` equals {anchorTerm moreNames}`[5, 3, 1]`.
+표기가 같은 두 타입은 당연히 정의적으로 같다. {anchorName moreNames}`Nat`과 {anchorName moreNames}`Nat`, 또는 {anchorTerm moreNames}`List String`과 {anchorTerm moreNames}`List String`은 각각 같은 타입이다. 서로 다른 데이터 타입으로 만든 구체적인 타입은 같지 않으므로 {anchorTerm moreNames}`List Nat`과 {anchorName moreNames}`Int`는 다르다. 내부에 바인딩된 이름만 다른 타입도 같다. 그래서 {anchorTerm moreNames}`(n : Nat) → Vect String n`와 {anchorTerm moreNames}`(k : Nat) → Vect String k`는 같은 타입이다. 타입에는 보통 데이터도 들어가므로 데이터가 언제 정의적으로 같은지도 정해야 한다. 같은 생성자를 같은 방식으로 쓴 값은 같다. 따라서 {anchorTerm moreNames}`0`과 {anchorTerm moreNames}`0`이 같고 {anchorTerm moreNames}`[5, 3, 1]`과 {anchorTerm moreNames}`[5, 3, 1]`이 같다.
 
-Types contain more than just function arrows, datatypes, and constructors, however.
-They also contain _variables_ and _functions_.
-Definitional equality of variables is relatively simple: each variable is equal only to itself, so {anchorTerm moreNames}`(n k : Nat) → Vect Int n` is not definitionally equal to {anchorTerm moreNames}`(n k : Nat) → Vect Int k`.
-Functions, on the other hand, are more complicated.
-While mathematics considers two functions to be equal if they have identical input-output behavior, there is no efficient algorithm to check that, and the whole point of definitional equality is for Lean to check whether two types are interchangeable.
-Instead, Lean considers functions to be definitionally equal either when they are both {kw}`fun`-expressions with definitionally equal bodies.
-In other words, two functions must use _the same algorithm_ that calls _the same helpers_ to be considered definitionally equal.
-This is not typically very helpful, so definitional equality of functions is mostly used when the exact same defined function occurs in two types.
+하지만 타입에는 함수 화살표, 데이터 타입, 생성자 외에도 _변수_와 _함수_가 들어갈 수 있다. 변수의 정의적 등식은 비교적 간단하다. 변수는 자기 자신과만 같으므로 {anchorTerm moreNames}`(n k : Nat) → Vect Int n`와 {anchorTerm moreNames}`(n k : Nat) → Vect Int k`는 정의적으로 같지 않다. 반면 함수는 더 복잡하다. 수학에서는 두 함수의 입력에 따른 출력이 모두 같으면 같은 함수로 보지만 이를 효율적으로 검사할 알고리즘은 없다. 정의적 등식은 애초에 Lean이 두 타입을 서로 바꿔 써도 되는지 검사하기 위해 쓴다. 두 함수가 모두 {kw}`fun` 식이고 그 본문이 정의적으로 같으면 Lean은 두 함수가 정의적으로 같다고 판단한다. 즉 정의적 등식을 기대하려면 _같은 보조 함수_를 호출하는 _같은 알고리즘_을 써야 한다. 보통은 이것만으로 큰 도움이 되지 않으므로 함수의 정의적 등식은 주로 두 타입에 똑같은 함수가 등장할 때 이용한다.
 
-When functions are _called_ in a type, checking definitional equality may involve reducing the function call.
-The type {anchorTerm moreNames}`Vect String (1 + 4)` is definitionally equal to the type {anchorTerm moreNames}`Vect String (3 + 2)` because {anchorTerm moreNames}`1 + 4` is definitionally equal to {anchorTerm moreNames}`3 + 2`.
-To check their equality, both are reduced to {anchorTerm moreNames}`5`, and then the constructor rule can be used five times.
-Definitional equality of functions applied to data can be checked first by seeing if they're already the same—there's no need to reduce {anchorTerm moreNames}`["a", "b"] ++ ["c"]` to check that it's equal to {anchorTerm moreNames}`["a", "b"] ++ ["c"]`, after all.
-If not, the function is called and replaced with its value, and the value can then be checked.
+타입 안에서 함수를 _호출_하면 정의적 등식을 검사할 때 그 호출을 축약할 수도 있다. {anchorTerm moreNames}`1 + 4`와 {anchorTerm moreNames}`3 + 2`가 정의적으로 같으므로 타입 {anchorTerm moreNames}`Vect String (1 + 4)`와 {anchorTerm moreNames}`Vect String (3 + 2)`도 정의적으로 같다. 두 식을 {anchorTerm moreNames}`5`로 축약한 다음 생성자 규칙을 다섯 번 적용하면 등식을 확인할 수 있다. 함수를 데이터에 적용한 두 식은 먼저 이미 같은 식인지 살펴본다. {anchorTerm moreNames}`["a", "b"] ++ ["c"]`가 {anchorTerm moreNames}`["a", "b"] ++ ["c"]`와 같다는 것을 확인하려고 굳이 축약할 필요는 없다. 이미 같지 않다면 함수를 호출해 식을 그 값으로 바꾸고 다시 검사한다.
 
-Not all function arguments are concrete data.
-For example, types may contain {anchorName moreNames}`Nat`s that are not built from the {anchorName moreNames}`zero` and {anchorName moreNames}`succ` constructors.
-In the type {anchorTerm moreFun}`(n : Nat) → Vect String n`, the variable {anchorName moreFun}`n` is a {anchorName moreFun}`Nat`, but it is impossible to know _which_ {anchorName moreFun}`Nat` it is before the function is called.
-Indeed, the function may be called first with {anchorTerm moreNames}`0`, and then later with {anchorTerm moreNames}`17`, and then again with {anchorTerm moreNames}`33`.
-As seen in the definition of {anchorName appendL}`appendL`, variables with type {anchorName moreFun}`Nat` may also be passed to functions such as {anchorName appendL}`plusL`.
-Indeed, the type {anchorTerm moreFun}`(n : Nat) → Vect String n` is definitionally equal to the type {anchorTerm moreNames}`(n : Nat) → Vect String (Nat.plusL 0 n)`.
+모든 함수 인수가 구체적인 데이터인 것은 아니다. 예를 들어 타입에는 {anchorName moreNames}`zero`와 {anchorName moreNames}`succ` 생성자를 직접 조합해 만든 형태가 아닌 {anchorName moreNames}`Nat` 값도 들어갈 수 있다. 타입 {anchorTerm moreFun}`(n : Nat) → Vect String n`에서 변수 {anchorName moreFun}`n`은 {anchorName moreFun}`Nat` 값이지만, 함수를 호출하기 전에는 그것이 _어떤_ {anchorName moreFun}`Nat` 값인지 알 수 없다. 실제로 함수를 처음에는 {anchorTerm moreNames}`0`으로, 다음에는 {anchorTerm moreNames}`17`로, 그다음에는 {anchorTerm moreNames}`33`으로 호출할 수도 있다. {anchorName appendL}`appendL`의 정의에서 보았듯이 {anchorName moreFun}`Nat` 타입의 변수도 {anchorName appendL}`plusL` 같은 함수에 넘길 수 있다. 실제로 {anchorTerm moreFun}`(n : Nat) → Vect String n`와 {anchorTerm moreNames}`(n : Nat) → Vect String (Nat.plusL 0 n)`는 정의적으로 같은 타입이다.
 
-The reason that {anchorName againFun}`n` and {anchorTerm againFun}`Nat.plusL 0 n` are definitionally equal is that {anchorName plusL}`plusL`'s pattern match examines its _first_ argument.
-This is problematic: {anchorTerm moreFun}`(n : Nat) → Vect String n` is _not_ definitionally equal to {anchorTerm stuckFun}`(n : Nat) → Vect String (Nat.plusL n 0)`, even though zero should be both a left and a right identity of addition.
-This happens because pattern matching gets stuck when it encounters variables.
-Until the actual value of {anchorName stuckFun}`n` becomes known, there is no way to know which case of {anchorTerm stuckFun}`Nat.plusL n 0` should be selected.
+{anchorName againFun}`n`과 {anchorTerm againFun}`Nat.plusL 0 n`이 정의적으로 같은 이유는 {anchorName plusL}`plusL`가 _첫 번째_ 인수에 패턴 매칭하기 때문이다. 여기서 문제가 생긴다. 0은 덧셈의 왼쪽 항등원이면서 오른쪽 항등원이어야 하는데도 {anchorTerm moreFun}`(n : Nat) → Vect String n`와 {anchorTerm stuckFun}`(n : Nat) → Vect String (Nat.plusL n 0)`는 정의적으로 _같지 않다_. 패턴 매칭이 변수에 이르면 거기서 막히기 때문이다. {anchorName stuckFun}`n`의 실제 값을 알기 전에는 {anchorTerm stuckFun}`Nat.plusL n 0`에서 어느 분기를 택해야 할지 알 수 없다.
 
-The same issue appears with the {anchorName Row (module:=Examples.DependentTypes.DB)}`Row` function in the query example.
-The type {anchorTerm RowStuck (module:=Examples.DependentTypes.DB)}`Row (c :: cs)` does not reduce to any datatype because the definition of {anchorName RowStuck (module:=Examples.DependentTypes.DB)}`Row` has separate cases for singleton lists and lists with at least two entries.
-In other words, it gets stuck when trying to match the variable {anchorName RowStuck (module:=Examples.DependentTypes.DB)}`cs` against concrete {anchorName moreNames}`List` constructors.
-This is why almost every function that takes apart or constructs a {anchorName RowStuck (module:=Examples.DependentTypes.DB)}`Row` needs to match the same three cases as {anchorName RowStuck (module:=Examples.DependentTypes.DB)}`Row` itself: getting it unstuck reveals concrete types that can be used for either pattern matching or constructors.
+질의 예제의 {anchorName Row (module:=Examples.DependentTypes.DB)}`Row` 함수에서도 같은 문제가 나타난다. {anchorName RowStuck (module:=Examples.DependentTypes.DB)}`Row`의 정의가 원소 하나인 리스트와 원소가 두 개 이상인 리스트를 구분하므로 타입 {anchorTerm RowStuck (module:=Examples.DependentTypes.DB)}`Row (c :: cs)`는 어느 데이터 타입으로도 축약되지 않는다. 변수 {anchorName RowStuck (module:=Examples.DependentTypes.DB)}`cs`를 구체적인 {anchorName moreNames}`List` 생성자와 대조하려는 지점에서 계산이 막힌다. 그래서 {anchorName RowStuck (module:=Examples.DependentTypes.DB)}`Row`를 분해하거나 구성하는 거의 모든 함수가 {anchorName RowStuck (module:=Examples.DependentTypes.DB)}`Row` 자체와 같은 세 경우로 패턴 매칭해야 한다. 그래야 계산이 다시 진행되어 패턴 매칭이나 생성자 적용에 필요한 구체적인 타입이 드러난다.
 
-The missing case in {anchorName appendL8}`appendL` requires a {lit}`Vect α (Nat.plusL n k + 1)`.
-The {lit}`+ 1` in the index suggests that the next step is to use {anchorName consNotLengthN (module:=Examples.DependentTypes)}`Vect.cons`:
+{anchorName appendL8}`appendL`의 남은 분기에는 {lit}`Vect α (Nat.plusL n k + 1)`가 필요하다. 인덱스의 {lit}`+ 1`을 보면 다음 단계에 {anchorName consNotLengthN (module:=Examples.DependentTypes)}`Vect.cons`를 써 볼 만하다.
 ```anchor appendL8
 def appendL : (n k : Nat) → Vect α n → Vect α k → Vect α (n.plusL k)
   | 0, k, .nil, ys => ys
@@ -217,14 +169,14 @@ xs : Vect α n
 ys : Vect α k
 ⊢ Vect α (n.plusL k)
 ```
-A recursive call to {anchorName appendL9}`appendL` can construct a {anchorName appendL9}`Vect` with the desired length:
+{anchorName appendL9}`appendL`를 재귀 호출하면 원하는 길이의 {anchorName appendL9}`Vect`를 만들 수 있다.
 
 ```anchor appendL9
 def appendL : (n k : Nat) → Vect α n → Vect α k → Vect α (n.plusL k)
   | 0, k, .nil, ys => ys
   | n + 1, k, .cons x xs, ys => .cons x (appendL n k xs ys)
 ```
-Now that the program is finished, removing the explicit matching on {anchorName appendL9}`n` and {anchorName appendL9}`k` makes it easier to read and easier to call the function:
+함수가 완성되었으니 {anchorName appendL9}`n`과 {anchorName appendL9}`k`에 대한 명시적 매칭을 없애 보자. 함수가 더 읽기 쉬워지고 호출하기도 편해진다.
 
 ```anchor appendL
 def appendL : Vect α n → Vect α k → Vect α (n.plusL k)
@@ -232,17 +184,14 @@ def appendL : Vect α n → Vect α k → Vect α (n.plusL k)
   | .cons x xs, ys => .cons x (appendL xs ys)
 ```
 
-Comparing types using definitional equality means that everything involved in definitional equality, including the internals of function definitions, becomes part of the _interface_ of programs that use dependent types and indexed families.
-Exposing the internals of a function in a type means that refactoring the exposed program may cause programs that use it to no longer type check.
-In particular, the fact that {anchorName appendL}`plusL` is used in the type of {anchorName appendL}`appendL` means that the definition of {anchorName appendL}`plusL` cannot be replaced by the otherwise-equivalent {anchorName plusR}`plusR`.
+정의적 등식으로 타입을 비교한다는 것은 함수 정의의 내부 구현을 비롯해 그 비교에 관여하는 모든 것이 의존 타입과 인덱스를 갖는 타입족을 쓰는 프로그램의 _인터페이스_가 된다는 뜻이다. 타입 안에 함수 구현이 드러나면 그 함수를 리팩터링했을 때 사용하던 프로그램이 더 이상 타입 검사를 통과하지 못할 수 있다. 특히 {anchorName appendL}`appendL`의 타입에서 {anchorName appendL}`plusL`을 쓰므로 {anchorName appendL}`plusL`의 정의를 바깥에서 볼 때 그와 동등한 {anchorName plusR}`plusR`로 교체할 수 없다.
 
-# Getting Stuck on Addition
+# 덧셈에서 계산이 막힐 때
 %%%
 tag := "stuck-addition"
 %%%
 
-What happens if append is defined with {anchorName appendR}`plusR` instead?
-Beginning in the same way, with explicit lengths and placeholder underscores in each case, reveals the following useful error messages:
+이번에는 이어 붙이는 함수를 {anchorName appendR}`plusR`로 정의하면 어떻게 될까? 앞에서처럼 길이를 명시하고 각 분기에 밑줄을 넣어 시작하면 다음 메시지에서 단서를 얻을 수 있다.
 ```anchor appendR1
 def appendR : (n k : Nat) → Vect α n → Vect α k → Vect α (n.plusR k)
   | 0, k, .nil, ys => _
@@ -266,7 +215,7 @@ xs : Vect α n
 ys : Vect α k
 ⊢ Vect α ((n + 1).plusR k)
 ```
-However, attempting to place a {anchorTerm appendR3}`Vect α k` type annotation around the first placeholder results in an type mismatch error:
+하지만 첫 번째 자리표시자에 타입 {anchorTerm appendR3}`Vect α k`를 명시하려고 하면 타입 불일치 오류가 난다.
 ```anchor appendR3
 def appendR : (n k : Nat) → Vect α n → Vect α k → Vect α (n.plusR k)
   | 0, k, .nil, ys => (_ : Vect α k)
@@ -280,18 +229,17 @@ has type
 but is expected to have type
   Vect α (Nat.plusR 0 k)
 ```
-This error is pointing out that {anchorTerm plusRinfo}`Nat.plusR 0 k` and {anchorName plusRinfo}`k` are _not_ definitionally equal.
+{anchorTerm plusRinfo}`Nat.plusR 0 k`와 {anchorName plusRinfo}`k`가 정의적으로 _같지 않다_는 오류다.
 
 :::paragraph
-This is because {anchorName plusR}`plusR` has the following definition:
+그 이유는 {anchorName plusR}`plusR`의 정의에 있다.
 
 ```anchor plusR
 def Nat.plusR : Nat → Nat → Nat
   | n, 0 => n
   | n, k + 1 => plusR n k + 1
 ```
-Its pattern matching occurs on the _second_ argument, not the first argument, which means that the presence of the variable {anchorName plusRinfo}`k` in that position prevents it from reducing.
-{anchorName plusRinfo}`Nat.add` in Lean's standard library is equivalent to {anchorName plusRinfo}`plusR`, not {anchorName plusRinfo}`plusL`, so attempting to use it in this definition results in precisely the same difficulties:
+이 함수는 두 번째 인수에 패턴 매칭한다. 그 자리에 변수 {anchorName plusRinfo}`k`가 있으므로 축약이 진행되지 않는다. Lean 표준 라이브러리의 {anchorName plusRinfo}`Nat.add`도 {anchorName plusRinfo}`plusL`이 아니라 {anchorName plusRinfo}`plusR`와 동등하므로 여기서 쓰려고 하면 같은 어려움을 겪는다.
 ```anchor appendR4
 def appendR : (n k : Nat) → Vect α n → Vect α k → Vect α (n + k)
   | 0, k, .nil, ys => (_ : Vect α k)
@@ -306,40 +254,25 @@ but is expected to have type
   Vect α (0 + k)
 ```
 
-Addition is getting _stuck_ on the variables.
-Getting it unstuck requires {ref "equality-and-ordering"}[propositional equality].
+덧셈이 변수에서 _막혔다_. 계산을 다시 진행하려면 {ref "equality-and-ordering"}[명제적 등식]이 필요하다.
 :::
 
-# Propositional Equality
+# 명제적 등식
 %%%
 tag := "propositional-equality"
 %%%
 
-Propositional equality is the mathematical statement that two expressions are equal.
-While definitional equality is a kind of ambient fact that Lean automatically checks when required, statements of propositional equality require explicit proofs.
-Once an equality proposition has been proved, it can be used in a program to modify a type, replacing one side of the equality with the other, which can unstick the type checker.
+*명제적 등식*(propositional equality)은 두 식이 같다는 수학적 진술이다. 정의적 등식은 필요할 때 Lean이 알아서 검사해 주지만 명제적 등식을 주장하려면 명시적인 증명이 있어야 한다. 등식 명제를 증명하고 나면 프로그램 안에서 타입에 나타나는 등식의 한쪽을 다른 쪽으로 바꿀 수 있다. 그러면 막혔던 타입 검사가 다시 진행될 수 있다.
 
-The reason why definitional equality is so limited is to enable it to be checked by an algorithm.
-Propositional equality is much richer, but the computer cannot in general check whether two expressions are propositionally equal, though it can verify that a purported proof is in fact a proof.
-The split between definitional and propositional equality represents a division of labor between humans and machines: the most boring equalities are checked automatically as part of definitional equality, freeing the human mind to work on the interesting problems available in propositional equality.
-Similarly, definitional equality is invoked automatically by the type checker, while propositional equality must be specifically appealed to.
+정의적 등식에 제약이 많은 이유는 알고리즘으로 검사할 수 있어야 하기 때문이다. 명제적 등식은 훨씬 풍부하다. 컴퓨터는 주어진 증명이 올바른지 검사할 수 있지만 일반적인 두 식이 명제적으로 같은지를 스스로 판정할 수는 없다. 두 가지 등식은 사람과 기계 사이의 분업을 나타낸다. 가장 단순한 등식은 정의적 등식으로 자동 확인하므로 사람은 명제적 등식에서 나타나는 흥미로운 문제에 집중할 수 있다. 마찬가지로 타입 검사기는 정의적 등식을 자동으로 적용하지만 명제적 등식은 프로그래머가 명시적으로 사용해야 한다.
 
 
-In {ref "props-proofs-indexing"}[Propositions, Proofs, and Indexing], some equality statements are proved using {tactic}`decide`.
-All of these equality statements are ones in which the propositional equality is in fact already a definitional equality.
-Typically, statements of propositional equality are proved by first getting them into a form where they are either definitional or close enough to existing proved equalities, and then using tools like {tactic}`decide` or {tactic}`simp` to take care of the simplified cases.
-The {tactic}`simp` tactic is quite powerful: behind the scenes, it uses a number of fast, automated tools to construct a proof.
-A simpler tactic called {kw}`rfl` specifically uses definitional equality to prove propositional equality.
-The name {kw}`rfl` is short for _reflexivity_, which is the property of equality that states that everything equals itself.
+{ref "props-proofs-indexing"}[명제, 증명, 인덱스로 원소 찾기]에서는 몇몇 등식 명제를 {tactic}`decide`로 증명했다. 그 등식들은 모두 이미 정의적으로 같은 두 식에 대한 명제적 등식이었다. 보통 명제적 등식을 증명할 때는 먼저 양변이 정의적으로 같아지거나 이미 증명한 등식을 쓸 수 있는 형태가 되도록 바꾼다. 그런 다음 {tactic}`decide`나 {tactic}`simp` 같은 도구로 단순해진 경우를 처리한다. {tactic}`simp` 택틱은 꽤 강력하다. 내부에서 빠른 자동화 도구들을 사용해 증명을 구성한다. 이보다 간단한 {kw}`rfl` 택틱은 정의적 등식을 이용해 명제적 등식을 증명한다. {kw}`rfl`은 모든 것이 자기 자신과 같다는 성질인 _반사성_(reflexivity)을 줄인 이름이다.
 
-Unsticking {anchorName appendR}`appendR` requires a proof that {anchorTerm plusR_zero_left1}`k = Nat.plusR 0 k`, which is not a definitional equality because {anchorName plusR}`plusR` is stuck on the variable in its second argument.
-To get it to compute, the {anchorName plusR_zero_left1}`k` must become a concrete constructor.
-This is a job for pattern matching.
+{anchorName appendR}`appendR`의 계산을 진행하려면 {anchorTerm plusR_zero_left1}`k = Nat.plusR 0 k`라는 증명이 필요하다. {anchorName plusR}`plusR`가 두 번째 인수의 변수에서 막혀 있으므로 이는 정의적 등식이 아니다. 계산하려면 {anchorName plusR_zero_left1}`k`가 구체적인 생성자 형태로 드러나야 한다. 바로 이럴 때 패턴 매칭을 쓴다.
 
 :::paragraph
-In particular, because {anchorName plusR_zero_left1}`k` could be _any_ {anchorName plusR_zero_left1}`Nat`, this task requires a function that can return evidence that {anchorTerm plusR_zero_left1}`k = Nat.plusR 0 k` for _any_ {anchorName plusR_zero_left1}`k` whatsoever.
-This should be a function that returns a proof of equality, with type {anchorTerm plusR_zero_left1}`(k : Nat) → k = Nat.plusR 0 k`.
-Getting it started with initial patterns and placeholders yields the following messages:
+{anchorName plusR_zero_left1}`k`는 _어떤_ {anchorName plusR_zero_left1}`Nat` 값이든 될 수 있으므로, _모든_ {anchorName plusR_zero_left1}`k`에 대해 {anchorTerm plusR_zero_left1}`k = Nat.plusR 0 k`라는 증거를 돌려주는 함수가 필요하다. 즉 등식의 증명을 반환하는 타입 {anchorTerm plusR_zero_left1}`(k : Nat) → k = Nat.plusR 0 k`의 함수다. 우선 패턴과 자리표시자를 적고 시작하면 다음 메시지가 나온다.
 ```anchor plusR_zero_left1
 def plusR_zero_left : (k : Nat) → k = Nat.plusR 0 k
   | 0 => _
@@ -356,8 +289,7 @@ context:
 k : Nat
 ⊢ k + 1 = Nat.plusR 0 (k + 1)
 ```
-Having refined {anchorName plusR_zero_left1}`k` to {anchorTerm plusR_zero_left1}`0` via pattern matching, the first placeholder stands for evidence of a statement that does hold definitionally.
-The {kw}`rfl` tactic takes care of it, leaving only the second placeholder:
+패턴 매칭으로 {anchorName plusR_zero_left1}`k`를 {anchorTerm plusR_zero_left1}`0`으로 구체화하고 나니 첫 번째 자리표시자는 정의적으로 성립하는 등식의 증거를 요구한다. {kw}`rfl` 택틱으로 처리하면 두 번째 자리표시자만 남는다.
 ```anchor plusR_zero_left3
 def plusR_zero_left : (k : Nat) → k = Nat.plusR 0 k
   | 0 => by rfl
@@ -365,9 +297,7 @@ def plusR_zero_left : (k : Nat) → k = Nat.plusR 0 k
 ```
 :::
 
-The second placeholder is a bit trickier.
-The expression {anchorTerm plusRStep}`Nat.plusR 0 k + 1` is definitionally equal to {anchorTerm plusRStep}`Nat.plusR 0 (k + 1)`.
-This means that the goal could also be written {anchorTerm plusR_zero_left4}`k + 1 = Nat.plusR 0 k + 1`:
+두 번째 자리표시자는 조금 더 까다롭다. {anchorTerm plusRStep}`Nat.plusR 0 k + 1`과 {anchorTerm plusRStep}`Nat.plusR 0 (k + 1)`는 정의적으로 같다. 따라서 목표를 {anchorTerm plusR_zero_left4}`k + 1 = Nat.plusR 0 k + 1`로 써도 된다.
 ```anchor plusR_zero_left4
 def plusR_zero_left : (k : Nat) → k = Nat.plusR 0 k
   | 0 => by rfl
@@ -381,12 +311,7 @@ k : Nat
 ```
 
 :::paragraph
-Underneath the {anchorTerm plusR_zero_left4}`+ 1` on each side of the equality statement is another instance of what the function itself returns.
-In other words, a recursive call on {anchorName plusR_zero_left4}`k` would return evidence that {anchorTerm plusR_zero_left4}`k = Nat.plusR 0 k`.
-Equality wouldn't be equality if it didn't apply to function arguments.
-In other words, if {anchorTerm congr}`x = y`, then {anchorTerm congr}`f x = f y`.
-The standard library contains a function {anchorName congr}`congrArg` that takes a function and an equality proof and returns a new proof where the function has been applied to both sides of the equality.
-In this case, the function is {anchorTerm plusR_zero_left_done}`(· + 1)`:
+등식 양변의 {anchorTerm plusR_zero_left4}`+ 1` 아래에는 지금 정의하는 함수가 반환하는 바로 그 형태의 등식이 있다. 즉 {anchorName plusR_zero_left4}`k`에 대한 재귀 호출은 {anchorTerm plusR_zero_left4}`k = Nat.plusR 0 k`라는 증거를 반환한다. 같은 값은 함수의 인수 자리에 넣어도 같아야 한다. 즉 {anchorTerm congr}`x = y`이면 {anchorTerm congr}`f x = f y`이다. 표준 라이브러리의 {anchorName congr}`congrArg`는 함수와 등식의 증명을 받아 양변에 그 함수를 적용한 새 등식의 증명을 반환한다. 여기서 적용할 함수는 {anchorTerm plusR_zero_left_done}`(· + 1)`이다.
 
 ```anchor plusR_zero_left_done
 def plusR_zero_left : (k : Nat) → k = Nat.plusR 0 k
@@ -397,7 +322,7 @@ def plusR_zero_left : (k : Nat) → k = Nat.plusR 0 k
 :::
 
 :::paragraph
-Because this is really a proof of a proposition, it should be declared as a {kw}`theorem`:
+이것은 명제의 증명이므로 {kw}`theorem`으로 선언하는 것이 적절하다.
 
 ```anchor plusR_zero_left_thm
 theorem plusR_zero_left : (k : Nat) → k = Nat.plusR 0 k
@@ -407,15 +332,13 @@ theorem plusR_zero_left : (k : Nat) → k = Nat.plusR 0 k
 ```
 :::
 
-Propositional equalities can be deployed in a program using the rightward triangle operator {anchorTerm appendRsubst}`▸`.
-Given an equality proof as its first argument and some other expression as its second, this operator replaces instances of one side of the equality with the other side of the equality in the second argument's type.
-In other words, the following definition contains no type errors:
+프로그램에서 명제적 등식을 적용하려면 오른쪽을 향한 삼각형 연산자 {anchorTerm appendRsubst}`▸`를 쓴다. 이 연산자에 첫 번째 인수로 등식의 증명을, 두 번째 인수로 다른 식을 주면 두 번째 인수의 타입에서 등식 한쪽에 해당하는 부분을 다른 쪽으로 바꾼다. 따라서 다음 정의에는 타입 오류가 없다.
 ```anchor appendRsubst
 def appendR : (n k : Nat) → Vect α n → Vect α k → Vect α (n.plusR k)
   | 0, k, .nil, ys => plusR_zero_left k ▸ (_ : Vect α k)
   | n + 1, k, .cons x xs, ys => _
 ```
-The first placeholder has the expected type:
+첫 번째 자리표시자의 기대 타입은 다음과 같다.
 ```anchorError appendRsubst
 don't know how to synthesize placeholder
 context:
@@ -424,14 +347,14 @@ k : Nat
 ys : Vect α k
 ⊢ Vect α k
 ```
-It can now be filled in with {anchorName appendR5}`ys`:
+이제 {anchorName appendR5}`ys`로 채울 수 있다.
 ```anchor appendR5
 def appendR : (n k : Nat) → Vect α n → Vect α k → Vect α (n.plusR k)
   | 0, k, .nil, ys => plusR_zero_left k ▸ ys
   | n + 1, k, .cons x xs, ys => _
 ```
 
-Filling in the remaining placeholder requires unsticking another instance of addition:
+남은 자리표시자를 채우려면 다른 덧셈 하나의 계산도 다시 진행시켜야 한다.
 ```anchorError appendR5
 don't know how to synthesize placeholder
 context:
@@ -442,11 +365,9 @@ xs : Vect α n
 ys : Vect α k
 ⊢ Vect α ((n + 1).plusR k)
 ```
-Here, the statement to be proved is that {anchorTerm plusR_succ_left}`Nat.plusR (n + 1) k = Nat.plusR n k + 1`, which can be used with {anchorTerm appendRsubst}`▸` to draw the {anchorTerm appendRsubst}`+ 1` out to the top of the expression so that it matches the index of {anchorName Vect}`cons`.
+이번에 증명할 명제는 {anchorTerm plusR_succ_left}`Nat.plusR (n + 1) k = Nat.plusR n k + 1`이다. 이 등식을 {anchorTerm appendRsubst}`▸`와 함께 쓰면 {anchorTerm appendRsubst}`+ 1`을 식의 가장 바깥으로 꺼내 {anchorName Vect}`cons`의 인덱스와 일치시킬 수 있다.
 
-The proof is a recursive function that pattern matches on the second argument to {anchorName appendR}`plusR`, namely {anchorName appendR5}`k`.
-This is because {anchorName appendR5}`plusR` itself pattern matches on its second argument, so the proof can “unstick” it through pattern matching, exposing the computational behavior.
-The skeleton of the proof is very similar to that of {anchorName appendR}`plusR_zero_left`:
+증명은 {anchorName appendR}`plusR`의 두 번째 인수인 {anchorName appendR5}`k`에 패턴 매칭하는 재귀 함수다. {anchorName appendR5}`plusR` 자체가 두 번째 인수에 패턴 매칭하므로 증명에서도 그 인수에 패턴 매칭하면 막혔던 계산이 진행되고 함수가 어떻게 계산되는지 드러난다. 증명의 뼈대는 {anchorName appendR}`plusR_zero_left`와 매우 비슷하다.
 ```anchor plusR_succ_left_0
 theorem plusR_succ_left (n : Nat) :
     (k : Nat) → Nat.plusR (n + 1) k = Nat.plusR n k + 1
@@ -454,14 +375,14 @@ theorem plusR_succ_left (n : Nat) :
   | k + 1 => _
 ```
 
-The remaining case's type is definitionally equal to {anchorTerm congr}`Nat.plusR (n + 1) k + 1 = Nat.plusR n (k + 1) + 1`, so it can be solved with {anchorName congr}`congrArg`, just as in {anchorName plusR_zero_left_thm}`plusR_zero_left`:
+남은 경우의 타입은 {anchorTerm congr}`Nat.plusR (n + 1) k + 1 = Nat.plusR n (k + 1) + 1`과 정의적으로 같으므로 {anchorName plusR_zero_left_thm}`plusR_zero_left`에서처럼 {anchorName congr}`congrArg`로 해결할 수 있다.
 ```anchorError plusR_succ_left_2
 don't know how to synthesize placeholder
 context:
 n k : Nat
 ⊢ (n + 1).plusR (k + 1) = n.plusR (k + 1) + 1
 ```
-This results in a finished proof:
+이렇게 완성한 증명은 다음과 같다.
 
 ```anchor plusR_succ_left
 theorem plusR_succ_left (n : Nat) :
@@ -470,7 +391,7 @@ theorem plusR_succ_left (n : Nat) :
   | k + 1 => congrArg (· + 1) (plusR_succ_left n k)
 ```
 
-The finished proof can be used to unstick the second case in {anchorName appendR}`appendR`:
+이 증명으로 {anchorName appendR}`appendR`의 두 번째 분기에서도 막힌 계산을 진행시킬 수 있다.
 
 ```anchor appendR
 def appendR : (n k : Nat) → Vect α n → Vect α k → Vect α (n.plusR k)
@@ -479,8 +400,7 @@ def appendR : (n k : Nat) → Vect α n → Vect α k → Vect α (n.plusR k)
   | n + 1, k, .cons x xs, ys =>
     plusR_succ_left n k ▸ .cons x (appendR n k xs ys)
 ```
-When making the length arguments to {anchorName appendR}`appendR` implicit again, they are no longer explicitly named to be appealed to in the proofs.
-However, Lean's type checker has enough information to fill them in automatically behind the scenes, because no other values would allow the types to match:
+{anchorName appendR}`appendR`의 길이 인수들을 다시 암시적으로 만들면 더는 증명에 직접 쓸 이름이 없다. 하지만 타입을 일치시킬 수 있는 값은 정해져 있으므로 Lean의 타입 검사기가 필요한 정보를 이용해 내부적으로 채울 수 있다.
 
 ```anchor appendRImpl
 def appendR : Vect α n → Vect α k → Vect α (n.plusR k)
@@ -488,46 +408,25 @@ def appendR : Vect α n → Vect α k → Vect α (n.plusR k)
   | .cons x xs, ys => plusR_succ_left _ _ ▸ .cons x (appendR xs ys)
 ```
 
-# Pros and Cons
+# 장단점
 %%%
 tag := "dependent-types-pros-and-cons"
 %%%
 
-Indexed families have an important property: pattern matching on them affects definitional equality.
-For example, in the {anchorName Vect}`nil` case in a {kw}`match` expression on a {anchorTerm Vect}`Vect`, the length simply _becomes_ {anchorTerm moreNames}`0`.
-Definitional equality can be very convenient, because it is always active and does not need to be invoked explicitly.
+인덱스를 갖는 타입족에는 중요한 성질이 있다. 패턴 매칭이 정의적 등식에 영향을 준다는 점이다. 예를 들어 {anchorTerm Vect}`Vect`에 대한 {kw}`match` 식의 {anchorName Vect}`nil` 분기에 들어가면 길이는 그 자리에서 {anchorTerm moreNames}`0`이 _된다_. 정의적 등식은 언제나 적용되며 따로 호출할 필요가 없어 무척 편리하다.
 
-However, the use of definitional equality with dependent types and pattern matching has serious software engineering drawbacks.
-First off, functions must be written especially to be used in types, and functions that are convenient to use in types may not use the most efficient algorithms.
-Once a function has been exposed through using it in a type, its implementation has become part of the interface, leading to difficulties in future refactoring.
-Secondly, definitional equality can be slow.
-When asked to check whether two expressions are definitionally equal, Lean may need to run large amounts of code if the functions in question are complicated and have many layers of abstraction.
-Third, error messages that result from failures of definitional equality are not always very easy to understand, because they may be phrased in terms of the internals of functions.
-It is not always easy to understand the provenance of the expressions in the error messages.
-Finally, encoding non-trivial invariants in a collection of indexed families and dependently-typed functions can often be brittle.
-It is often necessary to change early definitions in a system when the exposed reduction behavior of functions proves to not provide convenient definitional equalities.
-The alternative is to litter the program with appeals to equality proofs, but these can become quite unwieldy.
+하지만 의존 타입과 패턴 매칭에서 정의적 등식을 활용하는 데는 소프트웨어 공학상의 단점도 있다. 첫째, 타입 안에서 계산이 잘 되도록 함수를 특별히 작성해야 하는데 그런 함수가 가장 효율적인 알고리즘을 쓰는 것은 아닐 수 있다. 타입에서 함수를 사용해 구현을 드러내면 그 구현이 인터페이스의 일부가 되어 이후의 리팩터링이 어려워진다. 둘째, 정의적 등식을 검사하는 데 시간이 걸릴 수 있다. 함수가 복잡하고 여러 추상화 계층을 거치면 Lean은 두 식이 정의적으로 같은지 확인하려고 많은 코드를 실행해야 할 수도 있다. 셋째, 정의적 등식 검사에 실패했을 때 나오는 오류 메시지가 늘 이해하기 쉬운 것은 아니다. 메시지에 함수 내부의 식이 나타나면 어디서 나온 식인지 알아보기 어렵다. 마지막으로 단순하지 않은 불변 조건을 인덱스를 갖는 타입족과 의존 타입 함수들로 표현하면 작은 변화에도 코드가 깨지기 쉽다. 함수가 축약되는 방식이 필요한 정의적 등식을 제공하지 못한다는 사실을 뒤늦게 발견해 앞선 정의부터 바꿔야 하는 경우도 많다. 그렇다고 프로그램 곳곳에 등식 증명을 명시하면 코드가 무척 다루기 힘들어질 수 있다.
 
-In idiomatic Lean code, indexed datatypes are not used very often.
-Instead, subtypes and explicit propositions are typically used to enforce important invariants.
-This approach involves many explicit proofs, and very few appeals to definitional equality.
-As befits an interactive theorem prover, Lean has been designed to make explicit proofs convenient.
-Generally speaking, this approach should be preferred in most cases.
+일반적인 Lean 코드에서는 인덱스를 갖는 데이터 타입을 그리 자주 쓰지 않는다. 중요한 불변 조건은 대개 서브타입과 명시적인 명제로 보장한다. 이런 접근에서는 증명을 많이 쓰고 정의적 등식에는 별로 의존하지 않는다. 대화형 정리 증명기에 걸맞게 Lean은 명시적인 증명을 편리하게 작성하도록 설계되었다. 대부분의 경우에는 이 방법을 먼저 고려하는 편이 좋다.
 
-However, understanding indexed families of datatypes is important.
-Recursive functions such as {anchorName plusR_zero_left_thm}`plusR_zero_left` and {anchorName plusR_succ_left}`plusR_succ_left` are in fact _proofs by mathematical induction_.
-The base case of the recursion corresponds to the base case in induction, and the recursive call represents an appeal to the induction hypothesis.
-More generally, new propositions in Lean are often defined as inductive types of evidence, and these inductive types usually have indices.
-The process of proving theorems is in fact constructing expressions with these types behind the scenes, in a process not unlike the proofs in this section.
-Also, indexed datatypes are sometimes exactly the right tool for the job.
-Fluency in their use is an important part of knowing when to use them.
+그렇더라도 인덱스를 갖는 타입족을 이해하는 일은 중요하다. {anchorName plusR_zero_left_thm}`plusR_zero_left`와 {anchorName plusR_succ_left}`plusR_succ_left` 같은 재귀 함수는 사실 _수학적 귀납법에 의한 증명_이다. 재귀의 기저 경우는 귀납법의 기저 경우에 대응하고, 재귀 호출은 귀납 가설을 적용하는 일에 해당한다. 더 일반적으로 Lean에서는 새 명제를 증거에 대한 귀납적 타입으로 정의하는 일이 흔하며 이 타입에는 대개 인덱스가 있다. 정리를 증명한다는 것은 내부적으로 이 절의 증명에서처럼 그런 타입의 식을 구성하는 일이다. 또 어떤 문제에는 인덱스를 갖는 데이터 타입이 꼭 알맞다. 언제 쓸지 판단하려면 먼저 능숙하게 쓸 줄 알아야 한다.
 
 
 
-# Exercises
+# 연습문제
 %%%
 tag := "dependent-type-pitfalls-exercises"
 %%%
 
- * Using a recursive function in the style of {anchorName plusR_succ_left}`plusR_succ_left`, prove that for all {anchorName moreNames}`Nat`s {anchorName exercises}`n` and {anchorName exercises}`k`, {anchorTerm exercises}`n.plusR k = n + k`.
- * Write a function on {anchorName moreNames}`Vect` for which {anchorName plusR}`plusR` is more natural than {anchorName plusL}`plusL`, where {anchorName plusL}`plusL` would require proofs to be used in the definition.
+ * {anchorName plusR_succ_left}`plusR_succ_left`와 같은 방식의 재귀 함수를 써서 모든 {anchorName moreNames}`Nat` 값 {anchorName exercises}`n`과 {anchorName exercises}`k`에 대해 {anchorTerm exercises}`n.plusR k = n + k`임을 증명하라.
+ * {anchorName moreNames}`Vect`에 대한 함수 중 {anchorName plusL}`plusL`보다 {anchorName plusR}`plusR`를 쓰는 편이 더 자연스럽고 {anchorName plusL}`plusL`를 쓰려면 정의에 증명을 넣어야 하는 예를 작성하라.

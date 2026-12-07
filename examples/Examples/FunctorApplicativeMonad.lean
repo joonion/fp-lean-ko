@@ -628,23 +628,23 @@ equational steps  {{{ mSeqRespId }}}
 -- ANCHOR: mSeqRespId
 pure id >>= fun g => v >>= fun y => pure (g y)
 ={
-/-- `pure` is a left identity of `>>=` -/
+/-- `pure`는 `>>=`의 왼쪽 항등원이다. -/
 by simp [LawfulMonad.pure_bind]
 }=
 v >>= fun y => pure (id y)
 ={
-/-- Reduce the call to `id` -/
+/-- `id` 호출을 축약한다. -/
 }=
 v >>= fun y => pure y
 ={
-/-- `fun x => f x` is the same as `f` -/
+/-- `fun x => f x`는 `f`와 같다. -/
 by
   have {α β } {f : α → β} : (fun x => f x) = (f) := rfl
   rfl
 }=
 v >>= pure
 ={
-/-- `pure` is a right identity of `>>=` -/
+/-- `pure`는 `>>=`의 오른쪽 항등원이다. -/
 by simp
 }=
 v
@@ -686,7 +686,7 @@ seq (seq (seq (pure (· ∘ ·)) (fun _ => u))
       (fun _ => v))
   (fun _ => w)
 ={
-/-- Definition of `seq` -/
+/-- `seq`의 정의를 사용한다. -/
 }=
 ((pure (· ∘ ·) >>= fun f =>
    u >>= fun x =>
@@ -696,7 +696,7 @@ seq (seq (seq (pure (· ∘ ·)) (fun _ => u))
  w >>= fun z =>
  pure (h z)
 ={
-/-- `pure` is a left identity of `>>=` -/
+/-- `pure`는 `>>=`의 왼쪽 항등원이다. -/
 by simp only [LawfulMonad.pure_bind]
 }=
 ((u >>= fun x =>
@@ -706,7 +706,7 @@ by simp only [LawfulMonad.pure_bind]
  w >>= fun z =>
  pure (h z)
 ={
-/-- Insertion of parentheses for clarity -/
+/-- 식의 구조가 잘 드러나도록 괄호를 넣는다. -/
 }=
 ((u >>= fun x =>
    pure (x ∘ ·)) >>= (fun g =>
@@ -715,7 +715,7 @@ by simp only [LawfulMonad.pure_bind]
  w >>= fun z =>
  pure (h z)
 ={
-/-- Associativity of `>>=` -/
+/-- `>>=`의 결합 법칙을 적용한다. -/
 by simp only [LawfulMonad.bind_assoc]
 }=
 (u >>= fun x =>
@@ -724,7 +724,7 @@ by simp only [LawfulMonad.bind_assoc]
  w >>= fun z =>
  pure (h z)
 ={
-/-- `pure` is a left identity of `>>=` -/
+/-- `pure`는 `>>=`의 왼쪽 항등원이다. -/
 by simp only [LawfulMonad.pure_bind]
 }=
 (u >>= fun x =>
@@ -733,7 +733,7 @@ by simp only [LawfulMonad.pure_bind]
  w >>= fun z =>
  pure (h z)
 ={
-/-- Associativity of `>>=` -/
+/-- `>>=`의 결합 법칙을 적용한다. -/
 by simp only [LawfulMonad.bind_assoc]
 }=
 u >>= fun x =>
@@ -742,7 +742,7 @@ pure (x ∘ y) >>= fun h =>
 w >>= fun z =>
 pure (h z)
 ={
-/-- `pure` is a left identity of `>>=` -/
+/-- `pure`는 `>>=`의 왼쪽 항등원이다. -/
 by simp [bind_pure_comp]; rfl
 }=
 u >>= fun x =>
@@ -750,7 +750,7 @@ v >>= fun y =>
 w >>= fun z =>
 pure ((x ∘ y) z)
 ={
-/-- Definition of function composition -/
+/-- 함수 합성의 정의를 사용한다. -/
 }=
 u >>= fun x =>
 v >>= fun y =>
@@ -758,8 +758,8 @@ w >>= fun z =>
 pure (x (y z))
 ={
 /--
-Time to start moving backwards!
-`pure` is a left identity of `>>=`
+이제 거꾸로 진행해 보자!
+`pure`는 `>>=`의 왼쪽 항등원이다.
 -/
 by simp
 }=
@@ -769,7 +769,7 @@ w >>= fun z =>
 pure (y z) >>= fun q =>
 pure (x q)
 ={
-/-- Associativity of `>>=` -/
+/-- `>>=`의 결합 법칙을 적용한다. -/
 by simp
 }=
 u >>= fun x =>
@@ -778,7 +778,7 @@ v >>= fun y =>
   pure (y p)) >>= fun q =>
  pure (x q)
 ={
-/-- Associativity of `>>=` -/
+/-- `>>=`의 결합 법칙을 적용한다. -/
 by simp
 }=
 u >>= fun x =>
@@ -787,13 +787,13 @@ u >>= fun x =>
   pure (y q)) >>= fun z =>
  pure (x z)
 ={
-/-- This includes the definition of `seq` -/
+/-- 여기에 `seq`의 정의가 들어 있다. -/
 }=
 u >>= fun x =>
 seq v (fun () => w) >>= fun q =>
 pure (x q)
 ={
-/-- This also includes the definition of `seq` -/
+/-- 여기에도 `seq`의 정의가 들어 있다. -/
 }=
 seq u (fun () => seq v (fun () => w))
 -- ANCHOR_END: mSeqRespComp
@@ -815,19 +815,19 @@ equational steps : m β {{{ mSeqPureNoOp }}}
 -- ANCHOR: mSeqPureNoOp
 seq (pure f) (fun () => pure x)
 ={
-/-- Replacing `seq` with its definition -/
+/-- `seq`를 그 정의로 바꾼다. -/
 }=
 pure f >>= fun g =>
 pure x >>= fun y =>
 pure (g y)
 ={
-/-- `pure` is a left identity of `>>=` -/
+/-- `pure`는 `>>=`의 왼쪽 항등원이다. -/
 by simp
 }=
 pure f >>= fun g =>
 pure (g x)
 ={
-/-- `pure` is a left identity of `>>=` -/
+/-- `pure`는 `>>=`의 왼쪽 항등원이다. -/
 by simp
 }=
 pure (f x)
@@ -849,31 +849,31 @@ equational steps : m β {{{ mSeqPureNoOrder }}}
 -- ANCHOR: mSeqPureNoOrder
 seq u (fun () => pure x)
 ={
-/-- Definition of `seq` -/
+/-- `seq`의 정의를 사용한다. -/
 }=
 u >>= fun f =>
 pure x >>= fun y =>
 pure (f y)
 ={
-/-- `pure` is a left identity of `>>=` -/
+/-- `pure`는 `>>=`의 왼쪽 항등원이다. -/
 by simp
 }=
 u >>= fun f =>
 pure (f x)
 ={
-/-- Clever replacement of one expression by an equivalent one that makes the rule match -/
+/-- 법칙을 적용할 수 있도록 식을 동등한 다른 식으로 바꾼다. -/
 }=
 u >>= fun f =>
 pure ((fun g => g x) f)
 ={
-/-- `pure` is a left identity of `>>=` -/
+/-- `pure`는 `>>=`의 왼쪽 항등원이다. -/
 by simp [LawfulMonad.pure_bind]
 }=
 pure (fun g => g x) >>= fun h =>
 u >>= fun f =>
 pure (h f)
 ={
-/-- Definition of `seq` -/
+/-- `seq`의 정의를 사용한다. -/
 }=
 seq (pure (fun f => f x)) (fun () => u)
 -- ANCHOR_END: mSeqPureNoOrder

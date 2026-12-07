@@ -12,29 +12,30 @@ set_option verso.exampleModule "Examples.Classes"
 
 set_option pp.rawOnError true
 
-#doc (Manual) "Coercions" =>
+#doc (Manual) "강제 변환" =>
 %%%
+file := "Coercions"
 tag := "coercions"
 %%%
 
 
-In mathematics, it is common to use the same symbol to stand for different aspects of some object in different contexts.
-For example, if a ring is referred to in a context where a set is expected, then it is understood that the ring's underlying set is what's intended.
-In programming languages, it is common to have rules to automatically translate values of one type into values of another type.
-Java allows a {java}`byte` to be automatically promoted to an {java}`int`, and Kotlin allows a non-nullable type to be used in a context that expects a nullable version of the type.
+수학에서는 같은 기호라도 문맥에 따라 한 대상의 서로 다른 측면을 가리키는 일이 흔하다.
+예를 들어 집합이 필요한 자리에 환이 나오면 그 환의 바탕 집합을 뜻한다고 이해한다.
+프로그래밍 언어에서도 한 타입의 값을 다른 타입의 값으로 자동 변환하는 규칙을 흔히 볼 수 있다.
+Java에서는 {java}`byte`가 자동으로 {java}`int`로 승격될 수 있고, Kotlin에서는 널 허용 타입이 필요한 자리에 같은 타입의 널을 허용하지 않는 값을 쓸 수 있다.
 
-In Lean, both purposes are served by a mechanism called {deftech}_coercions_.
-When Lean encounters an expression of one type in a context that expects a different type, it will attempt to coerce the expression before reporting a type error.
-Unlike Java, C, and Kotlin, the coercions are extensible by defining instances of type classes.
+Lean에서는 {termAnchor "--tech-term-coercions"}[]{deftech (key := "coercion")}[*강제 변환*](coercion)으로 두 경우를 모두 처리한다.
+주어진 식의 타입이 그 자리의 기대 타입과 다르면 Lean은 타입 오류를 보고하기 전에 먼저 강제 변환을 시도한다.
+Java, C, Kotlin과 달리 Lean에서는 타입 클래스의 인스턴스를 정의해 강제 변환을 추가할 수 있다.
 
-# Strings and Paths
+# 문자열과 경로
 %%%
 tag := "string-path-coercion"
 %%%
 
-In the {ref "handling-input"}[source code to {lit}`feline`], a {moduleName}`String` is converted to a {moduleName}`FilePath` using the anonymous constructor syntax.
-In fact, this was not necessary: Lean defines a coercion from {moduleName}`String` to {moduleName}`FilePath`, so a string can be used in a position where a path is expected.
-Even though the function {anchorTerm readFile}`IO.FS.readFile` has type {anchorTerm readFile}`System.FilePath → IO String`, the following code is accepted by Lean:
+{ref "handling-input"}[{lit}`feline` 소스 코드]에서는 익명 생성자 구문으로 {moduleName}`String`을 {moduleName}`FilePath`로 바꾸었다.
+사실 이 변환을 직접 적을 필요는 없었다. Lean에는 {moduleName}`String`에서 {moduleName}`FilePath`로 가는 강제 변환이 정의되어 있어 경로가 필요한 자리에 문자열을 쓸 수 있다.
+{anchorTerm readFile}`IO.FS.readFile`의 타입이 {anchorTerm readFile}`System.FilePath → IO String`인데도 Lean은 다음 코드를 받아들인다.
 
 ```anchor fileDumper
 def fileDumper : IO Unit := do
@@ -46,24 +47,24 @@ def fileDumper : IO Unit := do
   stdout.putStrLn s!"'The file {f}' contains:"
   stdout.putStrLn (← IO.FS.readFile f)
 ```
-{moduleName}`String.trimAscii` removes leading and trailing whitespace from a string, returning a {tech}[string slice] that is converted back to a string using {moduleName}`String.Slice.copy`.
-On the last line of {anchorName fileDumper}`fileDumper`, the coercion from {moduleName}`String` to {moduleName}`FilePath` automatically converts {anchorName fileDumper}`f`, so it is not necessary to write {lit}`IO.FS.readFile ⟨f⟩`.
+{moduleName}`String.trimAscii`는 문자열 양 끝의 공백을 제거한 {tech (key := "string slice")}[문자열 슬라이스]를 반환한다. 이 값을 {moduleName}`String.Slice.copy`로 다시 문자열로 바꾼다.
+{anchorName fileDumper}`fileDumper`의 마지막 줄에서는 {moduleName}`String`에서 {moduleName}`FilePath`로 가는 강제 변환이 {anchorName fileDumper}`f`를 자동으로 바꾸어 주므로 {lit}`IO.FS.readFile ⟨f⟩`라고 쓸 필요가 없다.
 
-# Positive Numbers
+# 양수
 %%%
 tag := "positive-number-coercion"
 %%%
 
-Every positive number corresponds to a natural number.
-The function {anchorName posToNat}`Pos.toNat` that was defined earlier converts a {moduleName}`Pos` to the corresponding {moduleName}`Nat`:
+모든 양수에는 그에 대응하는 자연수가 있다.
+앞에서 정의한 {anchorName posToNat}`Pos.toNat`은 {moduleName}`Pos` 값을 대응하는 {moduleName}`Nat` 값으로 바꾼다.
 
 ```anchor posToNat
 def Pos.toNat : Pos → Nat
   | Pos.one => 1
   | Pos.succ n => n.toNat + 1
 ```
-The function {anchorName drop}`List.drop`, with type {anchorTerm drop}`{α : Type} → Nat → List α → List α`, removes a prefix of a list.
-Applying {anchorName drop}`List.drop` to a {moduleName}`Pos`, however, leads to a type error:
+{anchorName drop}`List.drop`의 타입은 {anchorTerm drop}`{α : Type} → Nat → List α → List α`이며 리스트의 앞부분을 제거한다.
+그런데 {moduleName}`Pos` 값을 {anchorName drop}`List.drop`에 전달하면 타입 오류가 난다.
 ```anchorTerm dropPos
 [1, 2, 3, 4].drop (2 : Pos)
 ```
@@ -77,16 +78,16 @@ but is expected to have type
 in the application
   List.drop 2
 ```
-Because the author of {anchorName drop}`List.drop` did not make it a method of a type class, it can't be overridden by defining a new instance.
+{anchorName drop}`List.drop`을 정의한 사람이 이 함수를 타입 클래스의 메서드로 만들지 않았으므로 새 인스턴스를 정의해 동작을 바꿀 수는 없다.
 
 :::paragraph
-The type class {moduleName}`Coe` describes overloaded ways of coercing from one type to another:
+{moduleName}`Coe` 타입 클래스는 한 타입에서 다른 타입으로 가는 강제 변환을 오버로딩하는 방법을 기술한다.
 
 ```anchor Coe
 class Coe (α : Type) (β : Type) where
   coe : α → β
 ```
-An instance of {anchorTerm CoePosNat}`Coe Pos Nat` is enough to allow the prior code to work:
+{anchorTerm CoePosNat}`Coe Pos Nat` 인스턴스만 있으면 앞의 코드가 동작한다.
 
 ```anchor CoePosNat
 instance : Coe Pos Nat where
@@ -98,7 +99,7 @@ instance : Coe Pos Nat where
 ```anchorInfo dropPosCoe
 [3, 4]
 ```
-Using {kw}`#check` shows the result of the instance search that was used behind the scenes:
+{kw}`#check`로 확인하면 내부에서 이루어진 인스턴스 탐색의 결과가 보인다.
 ```anchor checkDropPosCoe
 #check [1, 2, 3, 4].drop (2 : Pos)
 ```
@@ -107,22 +108,22 @@ List.drop (Pos.toNat 2) [1, 2, 3, 4] : List Nat
 ```
 :::
 
-# Chaining Coercions
+# 강제 변환 연결하기
 %%%
 tag := "chaining-coercions"
 %%%
 
-When searching for coercions, Lean will attempt to assemble a coercion out of a chain of smaller coercions.
-For example, there is already a coercion from {anchorName chapterIntro}`Nat` to {anchorName chapterIntro}`Int`.
-Because of that instance, combined with the {anchorTerm CoePosNat}`Coe Pos Nat` instance, the following code is accepted:
+Lean은 강제 변환을 찾을 때 여러 작은 변환을 잇는 방법도 시도한다.
+예를 들어 {anchorName chapterIntro}`Nat`에서 {anchorName chapterIntro}`Int`로 가는 강제 변환이 이미 있다.
+그 인스턴스와 {anchorTerm CoePosNat}`Coe Pos Nat` 인스턴스를 조합할 수 있으므로 다음 코드가 동작한다.
 
 ```anchor posInt
 def oneInt : Int := Pos.one
 ```
-This definition uses two coercions: from {anchorTerm CoePosNat}`Pos` to {anchorTerm CoePosNat}`Nat`, and then from {anchorTerm CoePosNat}`Nat` to {anchorTerm chapterIntro}`Int`.
+이 정의에서는 {anchorTerm CoePosNat}`Pos`에서 {anchorTerm CoePosNat}`Nat`으로, 이어서 {anchorTerm CoePosNat}`Nat`에서 {anchorTerm chapterIntro}`Int`로 두 번 강제 변환한다.
 
-The Lean compiler does not get stuck in the presence of circular coercions.
-For example, even if two types {anchorName CoercionCycle}`A` and {anchorName CoercionCycle}`B` can be coerced to one another, their mutual coercions can be used to find a path:
+강제 변환이 순환하더라도 Lean 컴파일러는 탐색을 끝없이 반복하지 않는다.
+예를 들어 두 타입 {anchorName CoercionCycle}`A`와 {anchorName CoercionCycle}`B` 사이에 양방향 변환이 있으면 그 변환들을 이용해 다음처럼 경로를 찾을 수 있다.
 
 ```anchor CoercionCycle
 inductive A where
@@ -142,21 +143,21 @@ instance : Coe Unit A where
 
 def coercedToB : B := ()
 ```
-Remember: the double parentheses {anchorTerm CoercionCycle}`()` is short for the constructor {anchorName chapterIntro}`Unit.unit`.
-After deriving a {anchorTerm ReprBTm}`Repr B` instance with {anchorTerm ReprB}`deriving instance Repr for B`,
+{anchorTerm CoercionCycle}`()`는 생성자 {anchorName chapterIntro}`Unit.unit`의 축약 표기임을 기억하자.
+{anchorTerm ReprB}`deriving instance Repr for B`로 {anchorTerm ReprBTm}`Repr B` 인스턴스를 자동 생성한 뒤 다음을 실행하면
 ```anchor coercedToBEval
 #eval coercedToB
 ```
-results in:
+이런 결과가 나온다.
 ```anchorInfo coercedToBEval
 B.b
 ```
 
 :::paragraph
-The {anchorName CoeOption}`Option` type can be used similarly to nullable types in C# and Kotlin: the {anchorName NEListGetHuh}`none` constructor represents the absence of a value.
-The Lean standard library defines a coercion from any type {anchorName CoeOption}`α` to {anchorTerm CoeOption}`Option α` that wraps the value in {anchorName CoeOption}`some`.
-This allows option types to be used in a manner even more similar to nullable types, because {anchorName CoeOption}`some` can be omitted.
-For instance, the function {anchorName lastHuh}`List.last?` that finds the last entry in a list can be written without a {anchorName CoeOption}`some` around the return value {anchorName lastHuh}`x`:
+{anchorName CoeOption}`Option`은 C#이나 Kotlin의 널 허용 타입과 비슷하게 쓸 수 있다. 생성자 {anchorName NEListGetHuh}`none`은 값이 없음을 나타낸다.
+Lean 표준 라이브러리에는 임의의 타입 {anchorName CoeOption}`α`에서 {anchorTerm CoeOption}`Option α`으로 가는 강제 변환이 있다. 값을 {anchorName CoeOption}`some`으로 감싸는 변환이다.
+따라서 {anchorName CoeOption}`some`을 생략할 수 있어 널 허용 타입을 쓰는 방식과 한층 비슷해진다.
+예를 들어 리스트의 마지막 원소를 찾는 함수 {anchorName lastHuh}`List.last?`에서는 반환할 값 {anchorName lastHuh}`x` 주위에 {anchorName CoeOption}`some`을 적지 않아도 된다.
 
 ```anchor lastHuh
 def List.last? : List α → Option α
@@ -164,8 +165,8 @@ def List.last? : List α → Option α
   | [x] => x
   | _ :: x :: xs => last? (x :: xs)
 ```
-Instance search finds the coercion, and inserts a call to {anchorName Coe}`coe`, which wraps the argument in {anchorName CoeOption}`some`.
-These coercions can be chained, so that nested uses of {anchorName CoeOption}`Option` don't require nested {anchorName CoeOption}`some` constructors:
+인스턴스 탐색이 강제 변환을 찾아 {anchorName Coe}`coe` 호출을 삽입하고, 이 함수가 인수를 {anchorName CoeOption}`some`으로 감싼다.
+이런 변환은 연결할 수 있으므로 {anchorName CoeOption}`Option`이 여러 겹이어도 {anchorName CoeOption}`some` 생성자를 여러 번 적지 않아도 된다.
 
 ```anchor perhapsPerhapsPerhaps
 def perhapsPerhapsPerhaps : Option (Option (Option String)) :=
@@ -174,9 +175,8 @@ def perhapsPerhapsPerhaps : Option (Option (Option String)) :=
 :::
 
 :::paragraph
-Coercions are only activated automatically when Lean encounters a mismatch between an inferred type and a type that is imposed from the rest of the program.
-In cases with other errors, coercions are not activated.
-For example, if the error is that an instance is missing, coercions will not be used:
+강제 변환이 자동으로 일어나는 것은 Lean이 추론한 타입과 프로그램의 나머지 부분에서 요구하는 타입이 서로 다를 때뿐이다.
+다른 종류의 오류에는 강제 변환을 시도하지 않는다. 예를 들어 인스턴스를 찾을 수 없는 경우가 그렇다.
 ```anchor ofNatBeforeCoe
 def perhapsPerhapsPerhapsNat : Option (Option (Option Nat)) :=
   392
@@ -193,66 +193,65 @@ Hint: Type class instance resolution failures can be inspected with the `set_opt
 :::
 
 :::paragraph
-This can be worked around by manually indicating the desired type to be used for {moduleName}`OfNat`:
+이 경우에는 {moduleName}`OfNat`에 사용할 타입을 직접 알려 주면 된다.
 
 ```anchor perhapsPerhapsPerhapsNat
 def perhapsPerhapsPerhapsNat : Option (Option (Option Nat)) :=
   (392 : Nat)
 ```
-Additionally, coercions can be manually inserted using an up arrow:
+또 위쪽 화살표를 써서 강제 변환을 직접 삽입할 수도 있다.
 
 ```anchor perhapsPerhapsPerhapsNatUp
 def perhapsPerhapsPerhapsNat : Option (Option (Option Nat)) :=
   ↑(392 : Nat)
 ```
-In some cases, this can be used to ensure that Lean finds the right instances.
-It can also make the programmer's intentions more clear.
+이 방법으로 Lean이 원하는 인스턴스를 찾도록 할 수 있다. 프로그래머의 의도가 더 분명해지기도 한다.
 :::
 
-# Non-Empty Lists and Dependent Coercions
+# 비어 있지 않은 리스트와 의존적 강제 변환
 %%%
 tag := "CoeDep"
 %%%
 
-An instance of {anchorTerm chapterIntro}`Coe α β` makes sense when the type {anchorName chapterIntro}`β` has a value that can represent each value from the type {anchorName chapterIntro}`α`.
-Coercing from {moduleName}`Nat` to {moduleName}`Int` makes sense, because the type {moduleName}`Int` contains all the natural numbers, but a coercion from {moduleName}`Int` to {moduleName}`Nat` is a poor idea because {moduleName}`Nat` does not contain the negative numbers.
-Similarly, a coercion from non-empty lists to ordinary lists makes sense because the {moduleName}`List` type can represent every non-empty list:
+{anchorName chapterIntro}`α`의 각 값을 {anchorName chapterIntro}`β`의 값으로 나타낼 수 있을 때 {anchorTerm chapterIntro}`Coe α β` 인스턴스를 정의하는 것이 자연스럽다.
+{moduleName}`Int`에는 모든 자연수가 들어 있으므로 {moduleName}`Nat`에서 {moduleName}`Int`로 가는 강제 변환은 자연스럽다. 반면 {moduleName}`Nat`에는 음수가 없으므로 {moduleName}`Int`에서 {moduleName}`Nat`으로 가는 강제 변환을 정의하는 것은 적절하지 않다.
+마찬가지로 {moduleName}`List`는 비어 있지 않은 리스트를 모두 표현할 수 있다. 따라서 비어 있지 않은 리스트를 일반 리스트로 강제 변환하는 것은 자연스럽다.
 
 ```anchor CoeNEList
 instance : Coe (NonEmptyList α) (List α) where
   coe
     | { head := x, tail := xs } => x :: xs
 ```
-This allows non-empty lists to be used with the entire {moduleName}`List` API.
+덕분에 비어 있지 않은 리스트에도 {moduleName}`List` API 전체를 쓸 수 있다.
 
-On the other hand, it is impossible to write an instance of {anchorTerm coeNope}`Coe (List α) (NonEmptyList α)`, because there's no non-empty list that can represent the empty list.
-This limitation can be worked around by using another version of coercions, which are called _dependent coercions_.
-Dependent coercions can be used when the ability to coerce from one type to another depends on which particular value is being coerced.
-Just as the {anchorName OfNat}`OfNat` type class takes the particular {moduleName}`Nat` being overloaded as a parameter, dependent coercion takes the value being coerced as a parameter:
+반대로 {anchorTerm coeNope}`Coe (List α) (NonEmptyList α)` 인스턴스를 만들 수는 없다. 빈 리스트에 대응하는 비어 있지 않은 리스트가 없기 때문이다.
+이 제약은 *의존적 강제 변환*(dependent coercion)이라는 또 다른 방식으로 우회할 수 있다.
+한 타입에서 다른 타입으로 변환할 수 있는지가 실제로 변환할 값에 따라 달라질 때 쓴다.
+{anchorName OfNat}`OfNat` 타입 클래스가 오버로딩할 특정 {moduleName}`Nat` 값을 매개변수로 받듯이 의존적 강제 변환도 변환할 값 자체를 매개변수로 받는다.
 
 ```anchor CoeDep
 class CoeDep (α : Type) (x : α) (β : Type) where
   coe : β
 ```
-This is a chance to select only certain values, either by imposing further type class constraints on the value or by writing certain constructors directly.
-For example, any {moduleName}`List` that is not actually empty can be coerced to a {moduleName}`NonEmptyList`:
+따라서 값에 타입 클래스 제약을 더하거나 생성자를 직접 적어서 원하는 값만 고를 수 있다.
+예를 들어 실제로 비어 있지 않은 {moduleName}`List` 값은 모두 {moduleName}`NonEmptyList`로 강제 변환할 수 있다.
 
 ```anchor CoeDepListNEList
 instance : CoeDep (List α) (x :: xs) (NonEmptyList α) where
   coe := { head := x, tail := xs }
 ```
 
-# Coercing to Types
+# 타입으로 강제 변환하기
 %%%
 tag := "CoeSort"
 %%%
 
-In mathematics, it is common to have a concept that consists of a set equipped with additional structure.
-For example, a monoid is some set $`S`, an element $`s` of $`S`, and an associative binary operator on $`S`, such that $`s` is neutral on the left and right of the operator.
-$`S` is referred to as the “carrier set” of the monoid.
-The natural numbers with zero and addition form a monoid, because addition is associative and adding zero to any number is the identity.
-Similarly, the natural numbers with one and multiplication also form a monoid.
-Monoids are also widely used in functional programming: lists, the empty list, and the append operator form a monoid, as do strings, the empty string, and string append:
+수학에서는 집합에 부가적인 구조를 갖춘 개념을 흔히 다룬다.
+예를 들어 *모노이드*(monoid)는 집합 $`S`, 그 집합 $`S`의 원소 $`s`, 그리고 $`S` 위의 결합법칙을 만족하는 이항 연산으로 이루어진다. 이때 $`s`는 연산의 왼쪽과 오른쪽 모두에서 항등원이어야 한다.
+$`S`를 모노이드의 *바탕 집합*(carrier set)이라고 한다.
+자연수 집합에 0과 덧셈을 갖추면 모노이드가 된다. 덧셈은 결합법칙을 만족하고 어느 수에 0을 더해도 그 수가 그대로 나오기 때문이다.
+마찬가지로 자연수 집합에 1과 곱셈을 갖추어도 모노이드가 된다.
+모노이드는 함수형 프로그래밍에도 널리 쓰인다. 리스트와 빈 리스트, 이어 붙이기 연산자가 모노이드를 이루며, 문자열과 빈 문자열, 문자열 이어 붙이기도 모노이드를 이룬다.
 
 ```anchor Monoid
 structure Monoid where
@@ -272,8 +271,8 @@ def stringMonoid : Monoid :=
 def listMonoid (α : Type) : Monoid :=
   { Carrier := List α, neutral := [], op := List.append }
 ```
-Given a monoid, it is possible to write the {anchorName firstFoldMap}`foldMap` function that, in a single pass, transforms the entries in a list into a monoid's carrier set and then combines them using the monoid's operator.
-Because monoids have a neutral element, there is a natural result to return when the list is empty, and because the operator is associative, clients of the function don't have to care whether the recursive function combines elements from left to right or from right to left.
+모노이드가 있으면 리스트를 한 번만 순회하면서 각 원소를 바탕 집합의 원소로 바꾸고 모노이드 연산으로 결합하는 {anchorName firstFoldMap}`foldMap` 함수를 작성할 수 있다.
+모노이드에는 항등원이 있으므로 빈 리스트에서 반환할 결과가 자연스럽게 정해진다. 또 연산이 결합법칙을 만족하므로 함수를 쓰는 쪽에서는 재귀 함수가 원소를 왼쪽부터 결합하는지 오른쪽부터 결합하는지 신경 쓸 필요가 없다.
 
 ```anchor firstFoldMap
 def foldMap (M : Monoid) (f : α → M.Carrier) (xs : List α) : M.Carrier :=
@@ -283,21 +282,21 @@ def foldMap (M : Monoid) (f : α → M.Carrier) (xs : List α) : M.Carrier :=
   go M.neutral xs
 ```
 
-Even though a monoid consists of three separate pieces of information, it is common to just refer to the monoid's name in order to refer to its set.
-Instead of saying “Let A be a monoid and let _x_ and _y_ be elements of its carrier set”, it is common to say “Let _A_ be a monoid and let _x_ and _y_ be elements of _A_”.
-This practice can be encoded in Lean by defining a new kind of coercion, from the monoid to its carrier set.
+모노이드는 세 가지 정보로 이루어져 있지만, 바탕 집합을 가리킬 때도 흔히 모노이드의 이름만 쓴다.
+“_A_를 모노이드라 하고 _x_와 _y_를 그 바탕 집합의 원소라 하자”를 줄여서 “_A_를 모노이드라 하고 _x_와 _y_를 _A_의 원소라 하자”라고 쓰는 식이다.
+Lean에서도 모노이드를 바탕 집합으로 바꾸는 새로운 종류의 강제 변환을 정의하면 이 관례를 표현할 수 있다.
 
-The {anchorName CoeMonoid}`CoeSort` class is just like the {anchorName CoePosNat}`Coe` class, with the exception that the target of the coercion must be a _sort_, namely {anchorTerm chapterIntro}`Type` or {anchorTerm chapterIntro}`Prop`.
-The term _sort_ in Lean refers to these types that classify other types—{anchorTerm Coe}`Type` classifies types that themselves classify data, and {anchorTerm chapterIntro}`Prop` classifies propositions that themselves classify evidence of their truth.
-Just as {anchorName CoePosNat}`Coe` is checked when a type mismatch occurs, {anchorName CoeMonoid}`CoeSort` is used when something other than a sort is provided in a context where a sort would be expected.
+{anchorName CoeMonoid}`CoeSort` 클래스는 변환의 목표가 반드시 _소트_(sort), 즉 {anchorTerm chapterIntro}`Type`이나 {anchorTerm chapterIntro}`Prop`여야 한다는 점을 빼면 {anchorName CoePosNat}`Coe`와 같다.
+Lean에서 소트는 다른 타입을 분류하는 타입을 가리킨다. {anchorTerm Coe}`Type`는 데이터를 분류하는 타입들을 분류하고, {anchorTerm chapterIntro}`Prop`은 명제들을 분류한다. 명제는 그 명제가 참이라는 증거를 분류한다.
+타입 불일치가 있을 때 {anchorName CoePosNat}`Coe`를 확인하듯이 소트가 필요한 자리에 다른 값이 오면 {anchorName CoeMonoid}`CoeSort`를 쓴다.
 
-The coercion from a monoid into its carrier set extracts the carrier:
+모노이드에서 그 바탕 집합으로 가는 강제 변환은 바탕 집합을 꺼내기만 하면 된다.
 
 ```anchor CoeMonoid
 instance : CoeSort Monoid Type where
   coe m := m.Carrier
 ```
-With this coercion, the type signatures become less bureaucratic:
+이 변환 덕분에 타입 시그니처가 한결 간결해진다.
 
 ```anchor foldMap
 def foldMap (M : Monoid) (f : α → M) (xs : List α) : M :=
@@ -307,50 +306,50 @@ def foldMap (M : Monoid) (f : α → M) (xs : List α) : M :=
   go M.neutral xs
 ```
 
-Another useful example of {anchorName CoeMonoid}`CoeSort` is used to bridge the gap between {anchorName types}`Bool` and {anchorTerm chapterIntro}`Prop`.
-As discussed in {ref "equality-and-ordering"}[the section on ordering and equality], Lean's {kw}`if` expression expects the condition to be a decidable proposition rather than a {anchorName types}`Bool`.
-Programs typically need to be able to branch based on Boolean values, however.
-Rather than have two kinds of {kw}`if` expression, the Lean standard library defines a coercion from {anchorName types}`Bool` to the proposition that the {anchorName types}`Bool` in question is equal to {anchorName types}`true`:
+{anchorName types}`Bool`과 {anchorTerm chapterIntro}`Prop` 사이의 간극을 메우는 데도 {anchorName CoeMonoid}`CoeSort`가 유용하다.
+{ref "equality-and-ordering"}[동등성과 순서 절]에서 보았듯이 Lean의 {kw}`if` 식이 조건으로 요구하는 것은 {anchorName types}`Bool` 값이 아니라 결정 가능한 명제다.
+하지만 프로그램에서는 흔히 불리언 값에 따라 분기해야 한다.
+두 종류의 {kw}`if` 식을 두는 대신 Lean 표준 라이브러리는 {anchorName types}`Bool` 값을 ‘이 {anchorName types}`Bool` 값이 {anchorName types}`true`와 같다’는 명제로 강제 변환한다.
 
 ```anchor CoeBoolProp
 instance : CoeSort Bool Prop where
   coe b := b = true
 ```
-In this case, the sort in question is {anchorTerm chapterIntro}`Prop` rather than {anchorTerm chapterIntro}`Type`.
+여기서 목표 소트는 {anchorTerm chapterIntro}`Type`이 아니라 {anchorTerm chapterIntro}`Prop`이다.
 
-# Coercing to Functions
+# 함수로 강제 변환하기
 %%%
 tag := "CoeFun"
 %%%
 
-Many datatypes that occur regularly in programming consist of a function along with some extra information about it.
-For example, a function might be accompanied by a name to show in logs or by some configuration data.
-Additionally, putting a type in a field of a structure, similarly to the {anchorName Monoid}`Monoid` example, can make sense in contexts where there is more than one way to implement an operation and more manual control is needed than type classes would allow.
-For example, the specific details of values emitted by a JSON serializer may be important because another application expects a particular format.
-Sometimes, the function itself may be derivable from just the configuration data.
+프로그래밍에서 자주 접하는 데이터 타입 중에는 함수와 그 함수에 대한 부가 정보를 함께 담은 것이 많다.
+예를 들어 로그에 표시할 이름이나 설정 데이터를 함수와 함께 저장할 수 있다.
+또한 같은 연산을 여러 방식으로 구현할 수 있고 타입 클래스가 허용하는 것보다 더 직접적으로 구현을 선택해야 할 때는 {anchorName Monoid}`Monoid` 예제처럼 구조체의 필드에 타입을 넣는 것도 적절하다.
+예를 들어 다른 애플리케이션이 특정한 형식을 요구하면 JSON 직렬화기가 내보내는 값의 세부 형식까지 중요하다.
+때로는 설정 데이터만으로 함수 자체를 만들 수도 있다.
 
-A type class called {anchorName CoeFun}`CoeFun` can transform values from non-function types to function types.
-{anchorName CoeFun}`CoeFun` has two parameters: the first is the type whose values should be transformed into functions, and the second is an output parameter that determines exactly which function type is being targeted.
+{anchorName CoeFun}`CoeFun` 타입 클래스를 쓰면 함수 타입이 아닌 값을 함수로 바꿀 수 있다.
+{anchorName CoeFun}`CoeFun`은 매개변수를 두 개 받는다. 첫째는 함수로 바꿀 값의 타입이고, 둘째는 정확히 어떤 함수 타입으로 바꿀지 정하는 출력 매개변수다.
 
 ```anchor CoeFun
 class CoeFun (α : Type) (makeFunctionType : outParam (α → Type)) where
   coe : (x : α) → makeFunctionType x
 ```
-The second parameter is itself a function that computes a type.
-In Lean, types are first-class and can be passed to functions or returned from them, just like anything else.
+두 번째 매개변수 자체가 타입을 계산하는 함수다.
+Lean에서 타입은 일급 값이므로 다른 값처럼 함수에 전달하거나 함수에서 반환할 수 있다.
 
-For example, a function that adds a constant amount to its argument can be represented as a wrapper around the amount to add, rather than by defining an actual function:
+예를 들어 인수에 일정한 수를 더하는 함수는 실제 함수를 정의하는 대신 더할 양을 구조체로 감싸서 나타낼 수 있다.
 
 ```anchor Adder
 structure Adder where
   howMuch : Nat
 ```
-A function that adds five to its argument has a {anchorTerm add5}`5` in the {anchorName Adder}`howMuch` field:
+인수에 5를 더하는 함수라면 {anchorName Adder}`howMuch` 필드에 {anchorTerm add5}`5`가 들어간다.
 
 ```anchor add5
 def add5 : Adder := ⟨5⟩
 ```
-This {anchorName Adder}`Adder` type is not a function, and applying it to an argument results in an error:
+이 {anchorName Adder}`Adder` 타입은 함수가 아니므로 그 값을 인수에 적용하면 오류가 난다.
 ```anchor add5notfun
 #eval add5 3
 ```
@@ -363,7 +362,7 @@ but this term has type
 Note: Expected a function because this term is being applied to the argument
   3
 ```
-Defining a {anchorName CoeFunAdder}`CoeFun` instance causes Lean to transform the adder into a function with type {anchorTerm CoeFunAdder}`Nat → Nat`:
+{anchorName CoeFunAdder}`CoeFun` 인스턴스를 정의하면 Lean이 이 덧셈기 값을 {anchorTerm CoeFunAdder}`Nat → Nat` 타입의 함수로 바꾼다.
 
 ```anchor CoeFunAdder
 instance : CoeFun Adder (fun _ => Nat → Nat) where
@@ -375,11 +374,11 @@ instance : CoeFun Adder (fun _ => Nat → Nat) where
 ```anchorInfo add53
 8
 ```
-Because all {anchorName CoeFunAdder}`Adder`s should be transformed into {anchorTerm CoeFunAdder}`Nat → Nat` functions, the argument to {anchorName CoeFunAdder}`CoeFun`'s second parameter was ignored.
+모든 {anchorName CoeFunAdder}`Adder` 값을 똑같이 {anchorTerm CoeFunAdder}`Nat → Nat` 타입의 함수로 바꾸어야 하므로 {anchorName CoeFunAdder}`CoeFun`의 두 번째 매개변수에 전달한 함수는 인수를 무시했다.
 
 :::paragraph
-When the value itself is needed to determine the right function type, then {anchorName CoeFunAdder}`CoeFun`'s second parameter is no longer ignored.
-For example, given the following representation of JSON values:
+값 자체를 보아야 알맞은 함수 타입을 정할 수 있다면 {anchorName CoeFunAdder}`CoeFun`의 두 번째 매개변수로 전달한 함수가 인수를 실제로 사용한다.
+예를 들어 JSON 값을 다음과 같이 표현한다고 하자.
 
 ```anchor JSON
 inductive JSON where
@@ -391,14 +390,14 @@ inductive JSON where
   | object : List (String × JSON) → JSON
   | array : List JSON → JSON
 ```
-a JSON serializer is a structure that tracks the type it knows how to serialize along with the serialization code itself:
+그러면 JSON 직렬화기는 직렬화할 수 있는 값의 타입과 직렬화 코드 자체를 함께 담은 구조체다.
 
 ```anchor Serializer
 structure Serializer where
   Contents : Type
   serialize : Contents → JSON
 ```
-A serializer for strings need only wrap the provided string in the {anchorName StrSer}`JSON.string` constructor:
+문자열용 직렬화기는 주어진 문자열을 {anchorName StrSer}`JSON.string` 생성자로 감싸기만 하면 된다.
 
 ```anchor StrSer
 def Str : Serializer :=
@@ -409,13 +408,13 @@ def Str : Serializer :=
 :::
 
 :::paragraph
-Viewing JSON serializers as functions that serialize their argument requires extracting the inner type of serializable data:
+JSON 직렬화기를 인수를 직렬화하는 함수로 취급하려면 구조체 안에서 직렬화할 데이터의 타입을 꺼내 와야 한다.
 
 ```anchor CoeFunSer
 instance : CoeFun Serializer (fun s => s.Contents → JSON) where
   coe s := s.serialize
 ```
-Given this instance, a serializer can be applied directly to an argument:
+이 인스턴스가 있으면 직렬화기를 인수에 곧바로 적용할 수 있다.
 
 ```anchor buildResponse
 def buildResponse (title : String) (R : Serializer)
@@ -426,7 +425,7 @@ def buildResponse (title : String) (R : Serializer)
     ("record", R record)
   ]
 ```
-The serializer can be passed directly to {anchorName buildResponseOut}`buildResponse`:
+{anchorName buildResponseOut}`buildResponse`에도 직렬화기를 그대로 전달할 수 있다.
 ```anchor buildResponseOut
 #eval buildResponse "Functional Programming in Lean" Str "Programming is fun!"
 ```
@@ -438,23 +437,22 @@ JSON.object
 ```
 :::
 
-## Aside: JSON as a String
+## 잠깐 살펴보기: JSON을 문자열로 표현하기
 %%%
 tag := "json-string"
 %%%
 
-It can be a bit difficult to understand JSON when encoded as Lean objects.
-To help make sure that the serialized response was what was expected, it can be convenient to write a simple converter from {anchorName JSON}`JSON` to {anchorName dropDecimals}`String`.
-The first step is to simplify the display of numbers.
-{anchorName JSON}`JSON` doesn't distinguish between integers and floating point numbers, and the type {anchorName JSON}`Float` is used to represent both.
-In Lean, {anchorName chapterIntro}`Float.toString` includes a number of trailing zeros:
+Lean 객체로 표현한 JSON은 내용을 파악하기가 다소 어렵다. 직렬화한 응답이 예상대로인지 확인하려면 {anchorName JSON}`JSON`을 {anchorName dropDecimals}`String`으로 바꾸는 간단한 변환기를 작성해 두면 편리하다.
+먼저 수를 표시하는 방식을 간결하게 만들어 보자.
+{anchorName JSON}`JSON`에서는 정수와 부동소수점 수를 구별하지 않으므로 여기서는 둘 다 {anchorName JSON}`Float` 타입으로 나타낸다.
+Lean의 {anchorName chapterIntro}`Float.toString`은 소수부 끝에 0을 여러 개 붙인다.
 ```anchor fiveZeros
 #eval (5 : Float).toString
 ```
 ```anchorInfo fiveZeros
 "5.000000"
 ```
-The solution is to write a little function that cleans up the presentation by dropping all trailing zeros, followed by a trailing decimal point:
+표시를 다듬으려면 소수부 끝의 0을 모두 제거하고, 끝에 소수점만 남았다면 그것도 제거하는 작은 함수를 작성하면 된다.
 
 ```anchor dropDecimals
 def dropDecimals (numString : String) : String :=
@@ -463,9 +461,9 @@ def dropDecimals (numString : String) : String :=
     (noTrailingZeros.dropEndWhile (· == '.')).copy
   else numString
 ```
-With this definition, {anchorTerm dropDecimalExample}`dropDecimals (5 : Float).toString` yields {anchorTerm dropDecimalExample}`5`, and {anchorTerm dropDecimalExample2}`dropDecimals (5.2 : Float).toString` yields {anchorTerm dropDecimalExample2}`5.2`.
+이 정의로 {anchorTerm dropDecimalExample}`dropDecimals (5 : Float).toString`을 평가하면 {anchorTerm dropDecimalExample}`5`, {anchorTerm dropDecimalExample2}`dropDecimals (5.2 : Float).toString`를 평가하면 {anchorTerm dropDecimalExample2}`5.2`이 나온다.
 
-The next step is to define a helper function to append a list of strings with a separator in between them:
+다음 단계는 리스트의 문자열 사이에 구분자를 넣어 이어 붙이는 보조 함수를 정의하는 것이다.
 
 ```anchor Stringseparate
 def String.separate (sep : String) (strings : List String) : String :=
@@ -473,17 +471,17 @@ def String.separate (sep : String) (strings : List String) : String :=
   | [] => ""
   | x :: xs => String.join (x :: xs.map (sep ++ ·))
 ```
-This function is useful to account for comma-separated elements in JSON arrays and objects.
-{anchorTerm sep2ex}`", ".separate ["1", "2"]` yields {anchorInfo sep2ex}`"1, 2"`, {anchorTerm sep1ex}`", ".separate ["1"]` yields {anchorInfo sep1ex}`"1"`, and {anchorTerm sep0ex}`", ".separate []` yields {anchorInfo sep0ex}`""`.
-In the Lean standard library, this function is called {anchorName chapterIntro}`String.intercalate`.
+이 함수는 JSON 배열과 객체의 원소 사이를 쉼표로 구분할 때 유용하다.
+{anchorTerm sep2ex}`", ".separate ["1", "2"]`의 값은 {anchorInfo sep2ex}`"1, 2"`, {anchorTerm sep1ex}`", ".separate ["1"]`의 값은 {anchorInfo sep1ex}`"1"`, {anchorTerm sep0ex}`", ".separate []`의 값은 {anchorInfo sep0ex}`""`다.
+Lean 표준 라이브러리에서는 이 함수를 {anchorName chapterIntro}`String.intercalate`이라고 한다.
 
-Finally, a string escaping procedure is needed for JSON strings, so that the Lean string containing {anchorTerm chapterIntro}`"Hello!"` can be output as {anchorTerm escapeQuotes}`"\"Hello!\""`.
-Fortunately, the Lean compiler contains an internal function for escaping JSON strings already, called {anchorName escapeQuotes}`Lean.Json.escape`.
-To access this function, add {lit}`import Lean` to the beginning of your file.
+마지막으로 JSON 문자열의 특수 문자를 이스케이프하는 절차가 필요하다. 그래야 {anchorTerm chapterIntro}`"Hello!"`를 담은 Lean 문자열을 {anchorTerm escapeQuotes}`"\"Hello!\""`로 출력할 수 있다.
+다행히 Lean 컴파일러에는 JSON 문자열을 이스케이프하는 {anchorName escapeQuotes}`Lean.Json.escape` 함수가 이미 있다.
+이 함수를 쓰려면 파일 맨 앞에 {lit}`import Lean`을 추가한다.
 
-The function that emits a string from a {anchorName JSONasString}`JSON` value is declared {kw}`partial` because Lean cannot see that it terminates.
-This is because recursive calls to {anchorName JSONasString}`asString` occur in functions that are being applied by {anchorName chapterIntro}`List.map`, and this pattern of recursion is complicated enough that Lean cannot see that the recursive calls are actually being performed on smaller values.
-In an application that just needs to produce JSON strings and doesn't need to mathematically reason about the process, having the function be {kw}`partial` is not likely to cause problems.
+{anchorName JSONasString}`JSON` 값에서 문자열을 만드는 함수는 Lean이 종료한다는 사실을 알아보지 못하므로 {kw}`partial`로 선언한다.
+{anchorName JSONasString}`asString`의 재귀 호출이 {anchorName chapterIntro}`List.map`으로 적용하는 함수 안에 들어 있다. 재귀 구조가 복잡해서 Lean은 실제로 더 작은 값을 대상으로 재귀 호출한다는 점을 알아내지 못한다.
+이 과정을 수학적으로 따질 필요 없이 JSON 문자열만 생성하면 되는 애플리케이션이라면, 이 함수를 {kw}`partial`로 선언해도 대개 문제가 되지 않는다.
 
 ```anchor JSONasString
 partial def JSON.asString (val : JSON) : String :=
@@ -500,7 +498,7 @@ partial def JSON.asString (val : JSON) : String :=
   | array elements =>
     "[" ++ ", ".separate (elements.map asString) ++ "]"
 ```
-With this definition, the output of serialization is easier to read:
+이 정의를 쓰면 직렬화한 출력을 읽기가 한결 쉽다.
 ```anchor buildResponseStr
 #eval (buildResponse "Functional Programming in Lean" Str "Programming is fun!").asString
 ```
@@ -509,13 +507,13 @@ With this definition, the output of serialization is easier to read:
 ```
 
 
-# Messages You May Meet
+# 마주칠 수 있는 메시지
 %%%
 tag := "coercion-messages"
 %%%
 
-Natural number literals are overloaded with the {anchorName OfNat}`OfNat` type class.
-Because coercions fire in cases where types don't match, rather than in cases of missing instances, a missing {anchorName OfNat}`OfNat` instance for a type does not cause a coercion from {moduleName}`Nat` to be applied:
+자연수 리터럴은 {anchorName OfNat}`OfNat` 타입 클래스로 오버로딩한다.
+강제 변환은 타입이 일치하지 않을 때 작동한다. 따라서 어떤 타입에 {anchorName OfNat}`OfNat` 인스턴스가 빠졌다고 해서 {moduleName}`Nat`에서 그 타입으로 가는 강제 변환이 적용되지는 않는다.
 ```anchor ofNatBeforeCoe
 def perhapsPerhapsPerhapsNat : Option (Option (Option Nat)) :=
   392
@@ -530,30 +528,30 @@ due to the absence of the instance above
 Hint: Type class instance resolution failures can be inspected with the `set_option trace.Meta.synthInstance true` command.
 ```
 
-# Design Considerations
+# 설계할 때 고려할 점
 %%%
 tag := "coercion-design-considerations"
 %%%
 
-Coercions are a powerful tool that should be used responsibly.
-On the one hand, they can allow an API to naturally follow the everyday rules of the domain being modeled.
-This can be the difference between a bureaucratic mess of manual conversion functions and a clear program.
-As Abelson and Sussman wrote in the preface to _Structure and Interpretation of Computer Programs_ (MIT Press, 1996),
+강제 변환은 강력한 도구인 만큼 신중히 써야 한다.
+잘 활용하면 모델링하는 분야의 일상적인 관례를 API에 자연스럽게 반영할 수 있다.
+덕분에 변환 함수를 일일이 호출하는 번잡한 코드를 명료한 프로그램으로 바꿀 수도 있다.
+Abelson과 Sussman은 _Structure and Interpretation of Computer Programs_(MIT Press, 1996) 서문에 이렇게 썼다.
 
-> Programs must be written for people to read, and only incidentally for machines to execute.
+> 프로그램은 사람이 읽도록 작성해야 한다. 기계가 실행하는 것은 부차적인 일이다.
 
-Coercions, used wisely, are a valuable means of achieving readable code that can serve as the basis for communication with domain experts.
-APIs that rely heavily on coercions have a number of important limitations, however.
-Think carefully about these limitations before using coercions in your own libraries.
+강제 변환을 잘 쓰면 해당 분야의 전문가와 소통하는 기반이 될 만큼 읽기 쉬운 코드를 작성할 수 있다.
+다만 강제 변환에 많이 의존하는 API에는 중요한 제약도 있다. 자신의 라이브러리에 강제 변환을 도입하기 전에 이런 제약을 충분히 고려하라.
 
-First off, coercions are only applied in contexts where enough type information is available for Lean to know all of the types involved, because there are no output parameters in the coercion type classes. This means that a return type annotation on a function can be the difference between a type error and a successfully applied coercion.
-For example, the coercion from non-empty lists to lists makes the following program work:
+첫째, 강제 변환 타입 클래스에는 출력 매개변수가 없으므로 Lean이 관련 타입을 모두 알아낼 만큼 타입 정보가 있는 문맥에서만 변환이 일어난다.
+그래서 함수의 반환 타입을 명시했느냐에 따라 강제 변환이 성공하기도 하고 타입 오류가 나기도 한다.
+예를 들어 비어 있지 않은 리스트를 일반 리스트로 바꾸는 변환 덕분에 다음 프로그램이 동작한다.
 
 ```anchor lastSpiderA
 def lastSpider : Option String :=
   List.getLast? idahoSpiders
 ```
-On the other hand, if the type annotation is omitted, then the result type is unknown, so Lean is unable to find the coercion:
+반면 타입 명시를 생략하면 결과 타입을 알 수 없어 Lean이 강제 변환을 찾지 못한다.
 ```anchor lastSpiderB
 def lastSpider :=
   List.getLast? idahoSpiders
@@ -568,7 +566,7 @@ but is expected to have type
 in the application
   List.getLast? idahoSpiders
 ```
-More generally, when a coercion is not applied for some reason, the user receives the original type error, which can make it difficult to debug chains of coercions.
+더 일반적으로 어떤 이유로 강제 변환이 적용되지 않으면 사용자는 원래의 타입 오류를 보게 된다. 그래서 연결된 강제 변환의 어디에서 문제가 생겼는지 찾기 어려울 수 있다.
 
-Finally, coercions are not applied in the context of field accessor notation.
-This means that there is still an important difference between expressions that need to be coerced and those that don't, and this difference is visible to users of your API.
+마지막으로 필드 접근용 점 표기법에는 강제 변환이 적용되지 않는다.
+따라서 변환이 필요한 식과 필요 없는 식에는 여전히 중요한 차이가 있고 API 사용자에게도 이 차이가 드러난다.

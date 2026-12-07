@@ -14,58 +14,58 @@ set_option pp.rawOnError true
 
 
 
-#doc (Manual) "Type Classes and Polymorphism" =>
+#doc (Manual) "타입 클래스와 다형성" =>
 %%%
+file := "Type-Classes-and-Polymorphism"
 tag := "tc-polymorphism"
 %%%
 
-It can be useful to write functions that work for _any_ overloading of a given function.
-For example, {anchorTerm printlnType}`IO.println` works for any type that has an instance of {anchorTerm printlnType}`ToString`.
-This is indicated using square brackets around the required instance: the type of {anchorTerm printlnType}`IO.println` is {anchorTerm printlnType}`{α : Type} → [ToString α] → α → IO Unit`.
-This type says that {anchorTerm printlnType}`IO.println` accepts an argument of type {anchorTerm printlnType}`α`, which Lean should determine automatically, and that there must be a {anchorTerm printlnType}`ToString` instance available for {anchorTerm printlnType}`α`.
-It returns an {anchorTerm printlnType}`IO` action.
+어떤 함수가 _어떻게_ 오버로딩되어 있든 사용할 수 있는 함수를 작성하면 유용할 때가 있다.
+예를 들어 {anchorTerm printlnType}`IO.println`은 {anchorTerm printlnType}`ToString` 인스턴스가 있는 타입이라면 무엇이든 처리한다.
+필요한 인스턴스는 대괄호로 감싸서 표시한다. {anchorTerm printlnType}`IO.println`의 타입은 {anchorTerm printlnType}`{α : Type} → [ToString α] → α → IO Unit`이다.
+이 타입을 읽어 보자. {anchorTerm printlnType}`IO.println`은 {anchorTerm printlnType}`α` 타입의 인수를 하나 받고, 이 타입은 Lean이 자동으로 알아내야 한다. 또 {anchorTerm printlnType}`α`에 쓸 수 있는 {anchorTerm printlnType}`ToString` 인스턴스가 있어야 한다.
+반환값은 {anchorTerm printlnType}`IO` 작업이다.
 
 
-# Checking Polymorphic Functions' Types
+# 다형적 함수의 타입 확인하기
 %%%
 tag := "checking-polymorphic-types"
 %%%
 
-Checking the type of a function that takes implicit arguments or uses type classes requires the use of some additional syntax.
-Simply writing
+암시적 인수를 받거나 타입 클래스를 쓰는 함수의 타입을 확인하려면 구문 하나를 더 알아야 한다.
+그냥 다음과 같이 입력하면
 ```anchor printlnMetas
 #check (IO.println)
 ```
-yields a type with metavariables:
+메타변수가 들어 있는 타입이 나온다.
 ```anchorInfo printlnMetas
 IO.println : ?m.2620 → IO Unit
 ```
-This is because Lean does its best to discover implicit arguments, and the presence of metavariables indicates that it did not yet discover enough type information to do so.
-To understand the signature of a function, this feature can be suppressed with an at-sign ({anchorTerm printlnNoMetas}`@`) before the function's name:
+Lean은 암시적 인수를 알아낼 수 있는 만큼 추론한다. 메타변수가 남았다는 것은 아직 인수를 정할 만한 타입 정보를 충분히 얻지 못했다는 뜻이다.
+함수의 시그니처를 확인하려면 이름 앞에 골뱅이({anchorTerm printlnNoMetas}`@`)를 써서 이런 암시적 처리를 막을 수 있다.
 ```anchor printlnNoMetas
 #check @IO.println
 ```
 ```anchorInfo printlnNoMetas
 @IO.println : {α : Type u_1} → [ToString α] → α → IO Unit
 ```
-There is a {lit}`u_1` after {lit}`Type`, which uses a feature of Lean that has not yet been introduced.
-For now, ignore these parameters to {lit}`Type`.
+{lit}`Type` 뒤에 붙은 {lit}`u_1`은 아직 소개하지 않은 기능과 관련이 있다.
+지금은 {lit}`Type`에 붙는 이 매개변수를 눈여겨보지 않아도 된다.
 
-# Defining Polymorphic Functions with Instance Implicits
+# 인스턴스 암시적 매개변수로 다형적 함수 정의하기
 %%%
 tag := "defining-polymorphic-functions-with-instance-implicits"
 %%%
 
 :::paragraph
-A function that sums all entries in a list needs two instances: {moduleName}`Add` allows the entries to be added, and an {moduleName}`OfNat` instance for {anchorTerm ListSum}`0` provides a sensible value to return for the empty list:
+리스트의 원소를 모두 더하는 함수에는 인스턴스 두 개가 필요하다. {moduleName}`Add`가 있어야 원소들을 더할 수 있고, {anchorTerm ListSum}`0`에 대한 {moduleName}`OfNat` 인스턴스가 있어야 빈 리스트에서 알맞은 값을 반환할 수 있다.
 
 ```anchor ListSum
 def List.sumOfContents [Add α] [OfNat α 0] : List α → α
   | [] => 0
   | x :: xs => x + xs.sumOfContents
 ```
-This function can be also defined with a {anchorTerm ListSumZ}`Zero α` requirement instead of {anchorTerm ListSum}`OfNat α 0`.
-Both are equivalent, but {anchorTerm ListSumZ}`Zero α` can be easier to read:
+{anchorTerm ListSum}`OfNat α 0` 대신 {anchorTerm ListSumZ}`Zero α`를 요구하도록 정의해도 된다. 두 조건은 동등하지만 {anchorTerm ListSumZ}`Zero α`가 더 읽기 쉬울 수 있다.
 
 ```anchor ListSumZ
 def List.sumOfContents [Add α] [Zero α] : List α → α
@@ -76,7 +76,7 @@ def List.sumOfContents [Add α] [Zero α] : List α → α
 
 :::paragraph
 
-This function can be used for a list of {anchorTerm fourNats}`Nat`s:
+이 함수는 {anchorTerm fourNats}`Nat` 값의 리스트에는 사용할 수 있지만
 
 ```anchor fourNats
 def fourNats : List Nat := [1, 2, 3, 4]
@@ -87,7 +87,7 @@ def fourNats : List Nat := [1, 2, 3, 4]
 ```anchorInfo fourNatsSum
 10
 ```
-but not for a list of {anchorTerm fourPos}`Pos` numbers:
+{anchorTerm fourPos}`Pos` 값의 리스트에는 사용할 수 없다.
 
 ```anchor fourPos
 def fourPos : List Pos := [1, 2, 3, 4]
@@ -101,97 +101,95 @@ failed to synthesize instance of type class
 
 Hint: Type class instance resolution failures can be inspected with the `set_option trace.Meta.synthInstance true` command.
 ```
-The Lean standard library includes this function, where it is called {moduleName}`List.sum`.
+Lean 표준 라이브러리에는 이 함수가 {moduleName}`List.sum`이라는 이름으로 들어 있다.
 
 :::
 
-Specifications of required instances in square brackets are called _instance implicits_.
-Behind the scenes, every type class defines a structure that has a field for each overloaded operation.
-Instances are values of that structure type, with each field containing an implementation.
-At a call site, Lean is responsible for finding an instance value to pass for each instance implicit argument.
-The most important difference between ordinary implicit arguments and instance implicits is the strategy that Lean uses to find an argument value.
-In the case of ordinary implicit arguments, Lean uses a technique called _unification_ to find a single unique argument value that would allow the program to pass the type checker.
-This process relies only on the specific types involved in the function's definition and the call site.
-For instance implicits, Lean instead consults a built-in table of instance values.
+필요한 인스턴스를 대괄호 안에 적은 것을 *인스턴스 암시적 매개변수*(instance implicit)라고 한다.
+내부적으로 각 타입 클래스는 오버로딩할 연산마다 필드를 하나씩 가진 구조체를 정의한다.
+인스턴스는 그 구조체 타입의 값이고, 각 필드에는 해당 연산의 구현이 들어 있다.
+함수를 호출하는 곳에서 Lean은 각 인스턴스 암시적 매개변수에 전달할 인스턴스 값을 찾아야 한다.
+일반적인 암시적 매개변수와 인스턴스 암시적 매개변수의 가장 중요한 차이는 Lean이 인수 값을 찾는 방식이다.
+일반적인 암시적 인수에는 *단일화*(unification)라는 기법을 사용한다. 프로그램이 타입 검사를 통과하게 해 줄 하나의 고유한 인수 값을 찾는 것이다.
+이 과정에는 함수 정의와 호출 지점에 나타난 구체적인 타입만 쓰인다.
+반면 인스턴스 암시적 인수를 찾을 때는 Lean에 내장된 인스턴스 값의 표를 조회한다.
 
-Just as the {anchorTerm OfNatPos}`OfNat` instance for {anchorName OfNatPos}`Pos` took a natural number {anchorName OfNatPos}`n` as an automatic implicit argument, instances may also take instance implicit arguments themselves.
-The {ref "polymorphism"}[section on polymorphism] presented a polymorphic point type:
+{anchorName OfNatPos}`Pos`에 대한 {anchorTerm OfNatPos}`OfNat` 인스턴스가 자연수 {anchorName OfNatPos}`n`을 자동 암시적 인수로 받았듯이, 인스턴스 자체도 인스턴스 암시적 인수를 받을 수 있다.
+앞서 {ref "polymorphism"}[다형성 절]에서 좌표 타입이 다형적인 점을 소개했다.
 
 ```anchor PPoint
 structure PPoint (α : Type) where
   x : α
   y : α
 ```
-Addition of points should add the underlying {anchorName PPoint}`x` and {anchorName PPoint}`y` fields.
-Thus, an {anchorName AddPPoint}`Add` instance for {anchorName AddPPoint}`PPoint` requires an {anchorName AddPPoint}`Add` instance for whatever type these fields have.
-In other words, the {anchorName AddPPoint}`Add` instance for {anchorName AddPPoint}`PPoint` requires a further {anchorName AddPPoint}`Add` instance for {anchorName AddPPoint}`α`:
+두 점을 더하려면 {anchorName PPoint}`x` 필드끼리, {anchorName PPoint}`y` 필드끼리 더해야 한다.
+따라서 {anchorName AddPPoint}`PPoint`의 {anchorName AddPPoint}`Add` 인스턴스를 만들려면 필드의 타입이 무엇이든 그 타입에 대한 {anchorName AddPPoint}`Add` 인스턴스가 필요하다.
+다시 말해 {anchorName AddPPoint}`PPoint`의 {anchorName AddPPoint}`Add` 인스턴스는 {anchorName AddPPoint}`α`에 대한 또 다른 {anchorName AddPPoint}`Add` 인스턴스를 요구한다.
 
 ```anchor AddPPoint
 instance [Add α] : Add (PPoint α) where
   add p1 p2 := { x := p1.x + p2.x, y := p1.y + p2.y }
 ```
-When Lean encounters an addition of two points, it searches for and finds this instance.
-It then performs a further search for the {anchorTerm AddPPoint}`Add α` instance.
+Lean은 두 점을 더하는 식을 만나면 인스턴스를 탐색해 이 인스턴스를 찾는다.
+그다음에는 {anchorTerm AddPPoint}`Add α` 인스턴스를 다시 탐색한다.
 
-The instance values that are constructed in this way are values of the type class's structure type.
-A successful recursive instance search results in a structure value that has a reference to another structure value.
-An instance of {anchorTerm AddPPointNat}`Add (PPoint Nat)` contains a reference to the instance of {anchorTerm AddPPointNat}`Add Nat` that was found.
+이렇게 구성한 인스턴스 값은 타입 클래스에 해당하는 구조체 타입의 값이다.
+재귀적인 *인스턴스 탐색*(instance search)에 성공하면 다른 구조체 값을 참조하는 구조체 값을 얻는다.
+{anchorTerm AddPPointNat}`Add (PPoint Nat)` 인스턴스에는 탐색으로 찾은 {anchorTerm AddPPointNat}`Add Nat` 인스턴스에 대한 참조가 들어 있다.
 
-This recursive search process means that type classes offer significantly more power than plain overloaded functions.
-A library of polymorphic instances is a set of code building blocks that the compiler will assemble on its own, given nothing but the desired type.
-Polymorphic functions that take instance arguments are latent requests to the type class mechanism to assemble helper functions behind the scenes.
-The API's clients are freed from the burden of plumbing together all of the necessary parts by hand.
+이 재귀적 탐색 덕분에 타입 클래스로는 단순한 함수 오버로딩보다 훨씬 많은 일을 할 수 있다.
+다형적 인스턴스를 모아 둔 라이브러리가 있으면, 컴파일러는 원하는 타입만 보고 필요한 코드 조각을 스스로 조립한다.
+인스턴스 인수를 받는 다형적 함수를 작성한다는 것은, 필요할 때 타입 클래스 기능으로 내부에서 보조 함수들을 조립해 달라고 요청하는 셈이다.
+따라서 API 사용자는 필요한 구성 요소를 일일이 연결하지 않아도 된다.
 
 
-# Methods and Implicit Arguments
+# 메서드와 암시적 인수
 %%%
 tag := "method-implicit-params"
 %%%
 
-The type of {anchorTerm ofNatType}`OfNat.ofNat` may be surprising.
-It is {anchorTerm ofNatType}`: {α : Type} → (n : Nat) → [OfNat α n] → α`, in which the {anchorTerm ofNatType}`Nat` argument {anchorTerm ofNatType}`n` occurs as an explicit function parameter.
-In the declaration of the method, however, {anchorName OfNat}`ofNat` simply has type {anchorName ofNatType}`α`.
-This seeming discrepancy is because declaring a type class really results in the following:
+{anchorTerm ofNatType}`OfNat.ofNat`의 타입을 보면 뜻밖일 수 있다.
+그 타입은 {anchorTerm ofNatType}`: {α : Type} → (n : Nat) → [OfNat α n] → α`인데, {anchorTerm ofNatType}`Nat` 타입의 인수 {anchorTerm ofNatType}`n`이 함수의 명시적 매개변수로 들어 있다.
+그런데 메서드 선언에서 {anchorName OfNat}`ofNat`의 타입은 그저 {anchorName ofNatType}`α`다.
+이렇게 달라 보이는 이유는 타입 클래스를 선언했을 때 실제로 다음 세 가지가 생기기 때문이다.
 
- * A structure type to contain the implementation of each overloaded operation
- * A namespace with the same name as the class
- * For each method, a function in the class's namespace that retrieves its implementation from an instance
+ * 오버로딩할 각 연산의 구현을 담는 구조체 타입
+ * 클래스와 이름이 같은 이름 공간
+ * 각 메서드에 대해 인스턴스에서 그 구현을 꺼내 오는 함수. 이 함수는 클래스의 이름 공간에 속한다.
 
-This is analogous to the way that declaring a new structure also declares accessor functions.
-The primary difference is that a structure's accessors take the structure value as an explicit parameter, while the type class methods take the instance value as an instance implicit to be found automatically by Lean.
+새 구조체를 선언하면 접근 함수들도 함께 선언되는 것과 비슷하다.
+주된 차이는 구조체의 접근 함수는 구조체 값을 명시적 매개변수로 받지만, 타입 클래스의 메서드는 인스턴스 값을 Lean이 자동으로 찾는 인스턴스 암시적 매개변수로 받는다는 점이다.
 
-In order for Lean to find an instance, its parameters must be available.
-This means that each parameter to the type class must be a parameter to the method that occurs before the instance.
-It is most convenient when these parameters are implicit, because Lean does the work of discovering their values.
-For example, {anchorTerm addType}`Add.add` has the type {anchorTerm addType}`{α : Type} → [Add α] → α → α → α`.
-In this case, the type parameter {anchorTerm addType}`α` can be implicit because the arguments to {anchorTerm addType}`Add.add` provide information about which type the user intended.
-This type can then be used to search for the {anchorTerm addType}`Add` instance.
+Lean이 인스턴스를 찾으려면 인스턴스의 매개변수를 알아야 한다.
+따라서 타입 클래스의 각 매개변수는 메서드에서도 매개변수로 나타나야 하며, 인스턴스보다 앞에 와야 한다.
+Lean이 값을 알아낼 수 있다면 이런 매개변수를 암시적으로 두는 것이 가장 편리하다.
+예를 들어 {anchorTerm addType}`Add.add`의 타입은 {anchorTerm addType}`{α : Type} → [Add α] → α → α → α`이다.
+여기서 타입 매개변수 {anchorTerm addType}`α`는 암시적으로 둘 수 있다. {anchorTerm addType}`Add.add`의 인수를 보면 사용자가 어느 타입을 의도했는지 알 수 있기 때문이다.
+이렇게 알아낸 타입으로 {anchorTerm addType}`Add` 인스턴스를 찾는다.
 
-In the case of {anchorName ofNatType}`OfNat.ofNat`, however, the particular {moduleName}`Nat` literal to be decoded does not appear as part of any other parameter's type.
-This means that Lean would have no information to use when attempting to figure out the implicit parameter {anchorName ofNatType}`n`.
-The result would be a very inconvenient API.
-Thus, in these cases, Lean uses an explicit parameter for the class's method.
-
+하지만 {anchorName ofNatType}`OfNat.ofNat`가 해석할 {moduleName}`Nat` 리터럴은 다른 어떤 매개변수의 타입에도 들어 있지 않다.
+따라서 {anchorName ofNatType}`n`을 암시적 매개변수로 두면 Lean이 값을 알아낼 단서가 없어 API를 사용하기 몹시 불편해진다.
+이럴 때 Lean은 클래스 메서드의 해당 매개변수를 명시적으로 둔다.
 
 
-# Exercises
+
+# 연습문제
 %%%
 tag := "type-class-polymorphism-exercises"
 %%%
 
-## Even Number Literals
+## 짝수 리터럴
 %%%
-tag := none
-%%%
-
-
-Write an instance of {anchorName ofNatType}`OfNat` for the even number datatype from the {ref "even-numbers-ex"}[previous section's exercises] that uses recursive instance search.
-
-## Recursive Instance Search Depth
-%%%
-tag := none
+tag := "Functional-Programming-in-Lean--Overloading-and-Type-Classes--Type-Classes-and-Polymorphism--Exercises--Even-Number-Literals"
 %%%
 
-There is a limit to how many times the Lean compiler will attempt a recursive instance search.
-This places a limit on the size of even number literals defined in the previous exercise.
-Experimentally determine what the limit is.
+
+{ref "even-numbers-ex"}[앞 절의 연습문제]에서 정의한 짝수 데이터 타입에 대해 재귀적인 인스턴스 탐색을 사용하는 {anchorName ofNatType}`OfNat` 인스턴스를 작성하라.
+
+## 재귀적인 인스턴스 탐색의 깊이
+%%%
+tag := "Functional-Programming-in-Lean--Overloading-and-Type-Classes--Type-Classes-and-Polymorphism--Exercises--Recursive-Instance-Search-Depth"
+%%%
+
+Lean 컴파일러가 인스턴스를 재귀적으로 탐색하는 횟수에는 한계가 있다.
+따라서 앞 문제에서 정의한 짝수 리터럴의 크기에도 한계가 있다. 실험을 통해 그 한계를 찾아라.

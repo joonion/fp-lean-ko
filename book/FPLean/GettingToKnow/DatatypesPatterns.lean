@@ -14,30 +14,30 @@ example_module Examples.Intro
 set_option verso.exampleProject "../examples"
 set_option verso.exampleModule "Examples.Intro"
 
-#doc (Manual) "Datatypes and Patterns" =>
+#doc (Manual) "데이터 타입과 패턴" =>
 %%%
+file := "Datatypes-and-Patterns"
 tag := "datatypes-and-patterns"
 %%%
 
-Structures enable multiple independent pieces of data to be combined into a coherent whole that is represented by a brand new type.
-Types such as structures that group together a collection of values are called _product types_.
-Many domain concepts, however, can't be naturally represented as structures.
-For instance, an application might need to track user permissions, where some users are document owners, some may edit documents, and others may only read them.
-A calculator has a number of binary operators, such as addition, subtraction, and multiplication.
-Structures do not provide an easy way to encode multiple choices.
+구조체를 쓰면 서로 독립적인 여러 데이터를 하나로 묶고, 그 묶음을 새로운 타입으로 표현할 수 있다.
+이렇게 여러 값을 함께 담는 타입을 *곱 타입*(product type)이라고 한다.
+하지만 다루려는 개념을 구조체로는 자연스럽게 표현하기 어려운 경우도 많다.
+예를 들어 문서 관리 프로그램에서 사용자를 권한에 따라 구별해야 한다고 하자. 문서 소유자도 있고, 문서를 편집할 수 있는 사용자도 있고, 읽기만 할 수 있는 사용자도 있다.
+계산기에도 덧셈, 뺄셈, 곱셈처럼 피연산자 둘을 받는 여러 *이항 연산자*(binary operator)가 있다.
+이처럼 여러 가지 중 하나를 고르는 상황은 구조체로 표현하기가 쉽지 않다.
 
-Similarly, while a structure is an excellent way to keep track of a fixed set of fields, many applications require data that may contain an arbitrary number of elements.
-Most classic data structures, such as trees and lists, have a recursive structure, where the tail of a list is itself a list, or where the left and right branches of a binary tree are themselves binary trees.
-In the aforementioned calculator, the structure of expressions themselves is recursive.
-The summands in an addition expression may themselves be multiplication expressions, for instance.
+또 구조체는 정해진 필드들을 관리하기에는 알맞지만, 많은 프로그램에는 원소의 개수를 미리 정할 수 없는 데이터가 필요하다.
+트리나 리스트처럼 널리 쓰이는 자료구조는 대개 재귀적인 구조를 갖는다. 리스트에서 첫 원소를 제외하고 남은 부분도 리스트이고, 이진 트리의 왼쪽과 오른쪽 가지도 각각 이진 트리다.
+앞서 예로 든 계산기에서는 식 자체의 구조가 재귀적이다. 가령 덧셈에서 더할 두 식이 각각 곱셈식일 수 있다.
 
-Datatypes that allow choices are called _sum types_ and datatypes that can include instances of themselves are called _recursive datatypes_.
-Recursive sum types are called _inductive datatypes_, because mathematical induction may be used to prove statements about them.
-When programming, inductive datatypes are consumed through pattern matching and recursive functions.
+여러 경우 가운데 하나를 선택할 수 있는 데이터 타입을 *합 타입*(sum type), 같은 타입의 값을 내부에 담을 수 있는 데이터 타입을 *재귀적 데이터 타입*(recursive datatype)이라고 한다.
+재귀적 합 타입을 *귀납적 데이터 타입*(inductive datatype)이라고 하는데, 이런 타입의 값에 관한 명제를 수학적 귀납법으로 증명할 수 있기 때문이다.
+프로그램에서는 패턴 매칭과 재귀 함수로 귀납적 데이터 타입의 값을 처리한다.
 
 :::paragraph
-Many of the built-in types are actually inductive datatypes in the standard library.
-For instance, {anchorName Bool}`Bool` is an inductive datatype:
+내장 타입 중 상당수는 사실 표준 라이브러리에서 정의한 귀납적 데이터 타입이다.
+예를 들어 {anchorName Bool}`Bool`은 다음과 같은 귀납적 데이터 타입이다.
 
 ```anchor Bool
 inductive Bool where
@@ -45,27 +45,28 @@ inductive Bool where
   | true : Bool
 ```
 
-This definition has two main parts.
-The first line provides the name of the new type ({anchorName Bool}`Bool`), while the remaining lines each describe a constructor.
-As with constructors of structures, constructors of inductive datatypes are mere inert receivers of and containers for other data, rather than places to insert arbitrary initialization and validation code.
-Unlike structures, inductive datatypes may have multiple constructors.
-Here, there are two constructors, {anchorName Bool}`true` and {anchorName Bool}`false`, and neither takes any arguments.
-Just as a structure declaration places its names in a namespace named after the declared type, an inductive datatype places the names of its constructors in a namespace.
-In the Lean standard library, {anchorName BoolNames}`true` and {anchorName BoolNames}`false` are re-exported from this namespace so that they can be written alone, rather than as {anchorName BoolNames}`Bool.true` and {anchorName BoolNames}`Bool.false`, respectively.
+이 정의는 크게 두 부분으로 나뉜다.
+첫 줄에는 새 타입의 이름({anchorName Bool}`Bool`)을 적고, 나머지 줄에는 생성자를 하나씩 적는다.
+구조체 생성자와 마찬가지로 귀납적 데이터 타입의 생성자도 데이터를 받아 그대로 담는 역할만 한다. 여기에 임의의 초기화 코드나 유효성 검사 코드를 넣을 수는 없다.
+구조체와 달리 귀납적 데이터 타입에는 생성자를 여러 개 둘 수 있다.
+여기에는 {anchorName Bool}`true`와 {anchorName Bool}`false`라는 두 생성자가 있고, 둘 다 인수를 받지 않는다.
+구조체를 선언하면 그 타입과 이름이 같은 이름 공간에 관련 이름들이 생기듯, 귀납적 데이터 타입의 생성자도 해당 타입의 이름 공간에 속한다.
+Lean 표준 라이브러리는 이 이름 공간에서 {anchorName BoolNames}`true`와 {anchorName BoolNames}`false`를 다시 내보낸다. 따라서 각각 {anchorName BoolNames}`Bool.true`와 {anchorName BoolNames}`Bool.false`라고 쓰지 않고 이름만 써도 된다.
 :::
 
 :::paragraph
-From a data modeling perspective, inductive datatypes are used in many of the same contexts where a sealed abstract class might be used in other languages.
-In languages like C# or Java, one might write a similar definition of {anchorName Bool}`Bool`:
+데이터를 모델링할 때 다른 언어에서 봉인된 추상 클래스(sealed abstract class)를 쓸 만한 곳에 귀납적 데이터 타입을 쓰는 경우가 많다.
+C#이나 Java 같은 언어에서는 {anchorName Bool}`Bool`에 해당하는 정의를 다음과 같이 쓸 수 있다.
 ```CSharp
 abstract class Bool {}
 class True : Bool {}
 class False : Bool {}
 ```
-However, the specifics of these representations are fairly different. In particular, each non-abstract class creates both a new type and new ways of allocating data. In the object-oriented example, {CSharp}`True` and {CSharp}`False` are both types that are more specific than {CSharp}`Bool`, while the Lean definition introduces only the new type {anchorName Bool}`Bool`.
+하지만 구체적인 표현 방식에는 상당한 차이가 있다. 특히 추상 클래스가 아닌 클래스 하나하나는 새 타입인 동시에 새 데이터를 할당하는 방법을 제공한다.
+위 객체 지향 예제에서 {CSharp}`True`와 {CSharp}`False`는 모두 {CSharp}`Bool`보다 구체적인 별개의 타입이지만, Lean의 정의로 새로 생기는 타입은 {anchorName Bool}`Bool` 하나다.
 :::
 
-The type {anchorName Nat}`Nat` of non-negative integers is an inductive datatype:
+음이 아닌 정수의 타입 {anchorName Nat}`Nat`도 귀납적 데이터 타입이다.
 
 ```anchor Nat
 inductive Nat where
@@ -73,19 +74,19 @@ inductive Nat where
   | succ (n : Nat) : Nat
 ```
 
-Here, {anchorName NatNames}`zero` represents 0, while {anchorName NatNames}`succ` represents the successor of some other number.
-The {anchorName Nat}`Nat` mentioned in {anchorName NatNames}`succ`'s declaration is the very type {anchorName Nat}`Nat` that is in the process of being defined.
-_Successor_ means “one greater than”, so the successor of five is six and the successor of 32,185 is 32,186.
-Using this definition, {anchorEvalStep four 1}`4` is represented as {anchorEvalStep four 0}`Nat.succ (Nat.succ (Nat.succ (Nat.succ Nat.zero)))`.
-This definition is almost like the definition of {anchorName even}`Bool` with slightly different names.
-The only real difference is that {anchorName NatNames}`succ` is followed by {anchorTerm Nat}`(n : Nat)`, which specifies that the constructor {anchorName NatNames}`succ` takes an argument of type {anchorName Nat}`Nat` which happens to be named {anchorName Nat}`n`.
-The names {anchorName NatNames}`zero` and {anchorName NatNames}`succ` are in a namespace named after their type, so they must be referred to as {anchorName NatNames}`Nat.zero` and {anchorName NatNames}`Nat.succ`, respectively.
+여기서 {anchorName NatNames}`zero`는 0을, {anchorName NatNames}`succ`는 어떤 수의 후속자를 나타낸다.
+{anchorName NatNames}`succ`의 선언에 나오는 {anchorName Nat}`Nat`은 지금 정의하고 있는 바로 그 타입 {anchorName Nat}`Nat`이다.
+*후속자*(successor)는 ‘1만큼 더 큰 수’라는 뜻이다. 5의 후속자는 6이고, 32,185의 후속자는 32,186이다.
+이 정의에 따르면 {anchorEvalStep four 1}`4`는 {anchorEvalStep four 0}`Nat.succ (Nat.succ (Nat.succ (Nat.succ Nat.zero)))`으로 표현한다.
+이름만 조금 다를 뿐, 앞에서 본 {anchorName even}`Bool`의 정의와 거의 같다.
+실질적인 차이는 {anchorName NatNames}`succ` 뒤에 {anchorTerm Nat}`(n : Nat)`가 붙었다는 점이다. 이는 생성자 {anchorName NatNames}`succ`가 {anchorName Nat}`Nat` 타입의 인수를 하나 받으며 그 이름이 {anchorName Nat}`n`이라는 뜻이다.
+{anchorName NatNames}`zero`와 {anchorName NatNames}`succ`는 타입과 이름이 같은 이름 공간에 있으므로 각각 {anchorName NatNames}`Nat.zero`와 {anchorName NatNames}`Nat.succ`라고 써야 한다.
 
-Argument names, such as {anchorName Nat}`n`, may occur in Lean's error messages and in feedback provided when writing mathematical proofs.
-Lean also has an optional syntax for providing arguments by name.
-Generally, however, the choice of argument name is less important than the choice of a structure field name, as it does not form as large a part of the API.
+{anchorName Nat}`n` 같은 인수 이름은 Lean의 오류 메시지나 수학 증명을 작성할 때 받는 피드백에 나타날 수 있다.
+Lean에서는 원한다면 이름을 지정해서 인수를 전달할 수도 있다.
+그래도 보통 인수 이름은 구조체의 필드 이름보다 API에서 차지하는 비중이 작으므로 이름을 정하는 일도 그만큼 덜 중요하다.
 
-In C# or Java, {CSharp}`Nat` could be defined as follows:
+C#이나 Java에서는 {CSharp}`Nat`을 다음처럼 정의할 수 있다.
 ```CSharp
 abstract class Nat {}
 class Zero : Nat {}
@@ -96,11 +97,11 @@ class Succ : Nat {
     }
 }
 ```
-Just as in the {anchorName Bool}`Bool` example above, this defines more types than the Lean equivalent.
-Additionally, this example highlights how Lean datatype constructors are much more like subclasses of an abstract class than they are like constructors in C# or Java, as the constructor shown here contains initialization code to be executed.
+앞의 {anchorName Bool}`Bool` 예제처럼 이 정의로 Lean에서보다 많은 타입이 생긴다.
+또한 이 예에서는 생성자 안에 실제로 실행할 초기화 코드가 있다. 이 점을 보면 Lean의 데이터 타입 생성자는 C#이나 Java의 생성자보다는 추상 클래스의 하위 클래스에 훨씬 가깝다는 것을 알 수 있다.
 
-Sum types are also similar to using a string tag to encode discriminated unions in TypeScript.
-In TypeScript, {typescript}`Nat` could be defined as follows:
+합 타입은 TypeScript에서 문자열 태그로 경우를 구별하는 유니온을 표현하는 방식과도 비슷하다.
+TypeScript에서는 {typescript}`Nat`을 다음과 같이 정의할 수 있다.
 ```typescript
 interface Zero {
     tag: "zero";
@@ -113,19 +114,19 @@ interface Succ {
 
 type Nat = Zero | Succ;
 ```
-Just like C# and Java, this encoding ends up with more types than in Lean, because {typescript}`Zero` and {typescript}`Succ` are each a type on their own.
-It also illustrates that Lean constructors correspond to objects in JavaScript or TypeScript that include a tag that identifies the contents.
+{typescript}`Zero`와 {typescript}`Succ`가 각각 하나의 타입이므로 이 방식으로도 C#이나 Java에서처럼 Lean보다 많은 타입이 생긴다.
+또 이 예를 보면 Lean의 생성자는 JavaScript나 TypeScript에서 어떤 내용을 담았는지 알려 주는 태그가 붙은 객체에 대응한다는 것을 알 수 있다.
 
-# Pattern Matching
+# 패턴 매칭
 %%%
 tag := "pattern-matching"
 %%%
 
-In many languages, these kinds of data are consumed by first using an instance-of operator to check which subclass has been received and then reading the values of the fields that are available in the given subclass.
-The instance-of check determines which code to run, ensuring that the data needed by this code is available, while the fields themselves provide the data.
-In Lean, both of these purposes are simultaneously served by _pattern matching_.
+많은 언어에서는 이런 데이터를 처리할 때 먼저 인스턴스의 소속을 검사하는 연산자로 어느 하위 클래스의 값을 받았는지 확인한 뒤, 해당 클래스의 필드 값을 읽는다.
+클래스를 검사하면 어느 코드를 실행할지 정하면서 그 코드에 필요한 데이터가 있다는 점도 확인할 수 있다. 실제 데이터는 필드에서 꺼낸다.
+Lean에서는 *패턴 매칭*(pattern matching)으로 이 두 가지 일을 한꺼번에 한다.
 
-An example of a function that uses pattern matching is {anchorName isZero}`isZero`, which is a function that returns {anchorName isZero}`true` when its argument is {anchorName isZero}`Nat.zero`, or false otherwise.
+{anchorName isZero}`isZero`는 패턴 매칭을 쓰는 함수의 한 예다. 인수가 {anchorName isZero}`Nat.zero`이면 {anchorName isZero}`true`를, 그 밖에는 거짓을 반환한다.
 
 ```anchor isZero
 def isZero (n : Nat) : Bool :=
@@ -134,12 +135,12 @@ def isZero (n : Nat) : Bool :=
   | Nat.succ k => false
 ```
 
-The {kw}`match` expression is provided the function's argument {anchorName isZero}`n` for destructuring.
-If {anchorName isZero}`n` was constructed by {anchorName isZero}`Nat.zero`, then the first branch of the pattern match is taken, and the result is {anchorName isZero}`true`.
-If {anchorName isZero}`n` was constructed by {anchorName isZero}`Nat.succ`, then the second branch is taken, and the result is {anchorName isZero}`false`.
+{kw}`match` 식은 함수의 인수 {anchorName isZero}`n`을 받아 어떤 구조로 이루어졌는지 살펴본다.
+{anchorName isZero}`n`을 만든 생성자가 {anchorName isZero}`Nat.zero`이면 패턴 매칭의 첫 번째 분기로 들어가고 결과는 {anchorName isZero}`true`이다.
+{anchorName isZero}`n`을 만든 생성자가 {anchorName isZero}`Nat.succ`이면 두 번째 분기로 들어가고 결과는 {anchorName isZero}`false`이다.
 
 :::paragraph
-Step-by-step, evaluation of {anchorEvalStep isZeroZeroSteps 0}`isZero Nat.zero` proceeds as follows:
+{anchorEvalStep isZeroZeroSteps 0}`isZero Nat.zero`를 단계별로 평가하면 다음과 같다.
 
 ```anchorEvalSteps  isZeroZeroSteps
 isZero Nat.zero
@@ -153,7 +154,7 @@ true
 :::
 
 :::paragraph
-Evaluation of {anchorEvalStep isZeroFiveSteps 0}`isZero 5` proceeds similarly:
+{anchorEvalStep isZeroFiveSteps 0}`isZero 5`도 비슷한 과정을 거쳐 평가된다.
 
 ```anchorEvalSteps  isZeroFiveSteps
 isZero 5
@@ -168,14 +169,14 @@ false
 ```
 :::
 
-The {anchorName isZero}`k` in the second branch of the pattern in {anchorName isZero}`isZero` is not decorative.
-It makes the {anchorName isZero}`Nat` that is the argument to {anchorName isZero}`Nat.succ` visible, with the provided name.
-That smaller number can then be used to compute the final result of the expression.
+{anchorName isZero}`isZero`의 두 번째 분기에 쓰인 {anchorName isZero}`k`에는 역할이 있다.
+{anchorName isZero}`Nat.succ`의 인수로 들어 있는 {anchorName isZero}`Nat` 값을 이 이름으로 꺼내 쓸 수 있다.
+이렇게 얻은 더 작은 수로 식의 최종 결과를 계산할 수 있다.
 
 
 :::paragraph
-Just as the successor of some number $`n` is one greater than $`n` (that is, $`n + 1`), the predecessor of a number is one less than it.
-If {anchorName pred}`pred` is a function that finds the predecessor of a {anchorName pred}`Nat`, then it should be the case that the following examples find the expected result:
+어떤 수 $`n`의 후속자가 $`n`보다 1만큼 큰 수(즉, $`n + 1`)이듯이, *전임자*(predecessor)는 그 수보다 1만큼 작은 수다.
+{anchorName pred}`pred`가 {anchorName pred}`Nat` 값의 전임자를 구하는 함수라면 다음 예에서 각각 표시된 결과가 나와야 한다.
 
 ```anchor  predFive
 #eval pred 5
@@ -195,8 +196,8 @@ If {anchorName pred}`pred` is a function that finds the predecessor of a {anchor
 :::
 
 :::paragraph
-Because {anchorName Nat}`Nat` cannot represent negative numbers, {anchorName NatNames}`Nat.zero` is a bit of a conundrum.
-Usually, when working with {anchorName Nat}`Nat`, operators that would ordinarily produce a negative number are redefined to produce {anchorName NatNames}`zero` itself:
+{anchorName Nat}`Nat`은 음수를 표현할 수 없으므로 {anchorName NatNames}`Nat.zero`의 전임자는 무엇으로 해야 할지 난감하다.
+보통 {anchorName Nat}`Nat`에서는 음수가 나올 연산의 결과를 {anchorName NatNames}`zero` 자체로 정한다.
 
 ```anchor predZero
 #eval pred 0
@@ -207,10 +208,10 @@ Usually, when working with {anchorName Nat}`Nat`, operators that would ordinaril
 :::
 
 
-To find the predecessor of a {anchorName pred}`Nat`, the first step is to check which constructor was used to create it.
-If it was {anchorName pred}`Nat.zero`, then the result is {anchorName pred}`Nat.zero`.
-If it was {anchorName pred}`Nat.succ`, then the name {anchorName pred}`k` is used to refer to the {anchorName plus}`Nat` underneath it.
-And this {anchorName pred}`Nat` is the desired predecessor, so the result of the {anchorName pred}`Nat.succ` branch is {anchorName pred}`k`.
+{anchorName pred}`Nat` 값의 전임자를 구하려면 먼저 그 값을 어떤 생성자로 만들었는지 확인한다.
+{anchorName pred}`Nat.zero`로 만들었다면 결과는 {anchorName pred}`Nat.zero`다.
+{anchorName pred}`Nat.succ`로 만들었다면 그 안에 들어 있는 {anchorName plus}`Nat` 값에 {anchorName pred}`k`라는 이름을 붙인다.
+이 {anchorName pred}`Nat` 값이 바로 구하려는 전임자이므로 {anchorName pred}`Nat.succ` 분기의 결과는 {anchorName pred}`k`다.
 
 ```anchor pred
 def pred (n : Nat) : Nat :=
@@ -220,7 +221,7 @@ def pred (n : Nat) : Nat :=
 ```
 
 :::paragraph
-Applying this function to {anchorTerm predFiveSteps}`5` yields the following steps:
+이 함수를 {anchorTerm predFiveSteps}`5`에 적용하면 다음 단계를 거친다.
 
 ```anchorEvalSteps  predFiveSteps
 pred 5
@@ -236,8 +237,8 @@ match Nat.succ 4 with
 :::
 
 :::paragraph
-Pattern matching can be used with structures as well as with sum types.
-For instance, a function that extracts the third dimension from a {anchorName depth}`Point3D` can be written as follows:
+패턴 매칭은 합 타입뿐 아니라 구조체에도 쓸 수 있다.
+예를 들어 {anchorName depth}`Point3D`에서 세 번째 좌표를 꺼내는 함수는 다음처럼 작성할 수 있다.
 
 ```anchor depth
 def depth (p : Point3D) : Float :=
@@ -245,26 +246,26 @@ def depth (p : Point3D) : Float :=
   | { x:= h, y := w, z := d } => d
 ```
 
-In this case, it would have been much simpler to just use the {anchorName fragments}`Point3D.z` accessor, but structure patterns are occasionally the simplest way to write a function.
+여기서는 {anchorName fragments}`Point3D.z` 접근 함수를 쓰는 편이 훨씬 간단하지만, 때로는 구조체 패턴을 쓰는 것이 함수를 작성하는 가장 간단한 방법이다.
 :::
 
-# Recursive Functions
+# 재귀 함수
 %%%
 tag := "recursive-functions"
 %%%
 
-Definitions that refer to the name being defined are called _recursive definitions_.
-Inductive datatypes are allowed to be recursive; indeed, {anchorName Nat}`Nat` is an example of such a datatype because {anchorName Nat}`succ` demands another {anchorName Nat}`Nat`.
-Recursive datatypes can represent arbitrarily large data, limited only by technical factors like available memory.
-Just as it would be impossible to write down one constructor for each natural number in the datatype definition, it is also impossible to write down a pattern match case for each possibility.
+정의하는 도중에 자기 자신의 이름을 참조하는 정의를 *재귀적 정의*(recursive definition)라고 한다.
+귀납적 데이터 타입은 재귀적으로 정의할 수 있다. 실제로 {anchorName Nat}`Nat`이 그런 예다. 그 생성자 {anchorName Nat}`succ`는 또 다른 {anchorName Nat}`Nat` 값을 인수로 받는다.
+재귀적 데이터 타입으로는 가용 메모리 같은 기술적 제약이 허용하는 한 얼마든지 큰 데이터를 표현할 수 있다.
+데이터 타입을 정의할 때 모든 자연수에 대해 생성자를 하나씩 적을 수 없듯이, 가능한 모든 값에 대해 패턴 매칭 분기를 하나씩 적을 수도 없다.
 
 :::paragraph
-Recursive datatypes are nicely complemented by recursive functions.
-A simple recursive function over {anchorName even}`Nat` checks whether its argument is even.
-In this case, {anchorName even}`Nat.zero` is even.
-Non-recursive branches of the code like this one are called _base cases_.
-The successor of an odd number is even, and the successor of an even number is odd.
-This means that a number built with {anchorName even}`Nat.succ` is even if and only if its argument is not even.
+재귀적 데이터 타입을 다룰 때는 재귀 함수가 잘 어울린다.
+{anchorName even}`Nat`을 다루는 간단한 재귀 함수로 인수가 짝수인지 검사해 보자.
+먼저 {anchorName even}`Nat.zero`는 짝수다.
+이처럼 재귀 호출을 하지 않는 분기를 *기저 사례*(base case)라고 한다.
+홀수의 후속자는 짝수이고 짝수의 후속자는 홀수다.
+따라서 {anchorName even}`Nat.succ`로 만든 수가 짝수일 필요충분조건은 생성자의 인수가 짝수가 아니라는 것이다.
 
 ```anchor even
 def even (n : Nat) : Bool :=
@@ -276,16 +277,16 @@ def even (n : Nat) : Bool :=
 :::
 
 
-This pattern of thought is typical for writing recursive functions on {anchorName even}`Nat`.
-First, identify what to do for {anchorName even}`Nat.zero`.
-Then, determine how to transform a result for an arbitrary {anchorName even}`Nat` into a result for its successor, and apply this transformation to the result of the recursive call.
-This pattern is called _structural recursion_.
+{anchorName even}`Nat`에 대한 재귀 함수를 작성할 때는 흔히 이런 식으로 생각한다.
+먼저 {anchorName even}`Nat.zero`일 때 무엇을 할지 정한다.
+그런 다음 임의의 {anchorName even}`Nat` 값에 대한 결과로 그 값의 후속자에 대한 결과를 구하는 방법을 정하고, *재귀 호출*(recursive call)의 결과에 그 방법을 적용한다.
+이 방식을 *구조적 재귀*(structural recursion)라고 한다.
 
 :::paragraph
-Unlike many languages, Lean ensures by default that every recursive function will eventually reach a base case.
-From a programming perspective, this rules out accidental infinite loops.
-But this feature is especially important when proving theorems, where infinite loops cause major difficulties.
-A consequence of this is that Lean will not accept a version of {anchorName even}`even` that attempts to invoke itself recursively on the original number:
+다른 많은 언어와 달리 Lean은 기본적으로 모든 재귀 함수가 언젠가는 기저 사례에 도달하도록 보장한다.
+프로그래밍 관점에서 보면 실수로 무한 루프를 만드는 일을 막을 수 있다.
+특히 정리를 증명할 때 무한 루프는 심각한 문제를 일으키므로 이런 보장이 중요하다.
+따라서 다음처럼 처음 받은 수를 그대로 넘겨 자신을 재귀적으로 호출하는 {anchorName even}`even`의 변형을 Lean은 받아들이지 않는다.
 
 ```anchor evenLoops
 def evenLoops (n : Nat) : Bool :=
@@ -293,7 +294,7 @@ def evenLoops (n : Nat) : Bool :=
   | Nat.zero => true
   | Nat.succ k => not (evenLoops n)
 ```
-The important part of the error message is that Lean could not determine that the recursive function always reaches a base case (because it doesn't).
+이 메시지에서 눈여겨볼 점은 Lean이 이 재귀 함수가 항상 기저 사례에 도달한다고 판단할 수 없었다는 것이다. 실제로도 이 함수는 항상 기저 사례에 도달하지는 않는다.
 
 ```anchorError evenLoops
 fail to show termination for
@@ -310,9 +311,9 @@ well-founded recursion cannot be used, `evenLoops` does not take any (non-fixed)
 :::
 
 :::paragraph
-Even though addition takes two arguments, only one of them needs to be inspected.
-To add zero to a number $`n`, just return $`n`.
-To add the successor of $`k` to $`n`, take the successor of the result of adding $`k` to $`n`.
+덧셈은 인수를 두 개 받지만 어느 생성자로 만들었는지 살펴볼 인수는 하나면 된다.
+어떤 수 $`n`에 0을 더한 결과는 $`n` 그대로다.
+$`n`에 $`k`의 후속자를 더하려면, 먼저 $`n`에 $`k`를 더하고 그 결과의 후속자를 구한다.
 
 ```anchor plus
 def plus (n : Nat) (k : Nat) : Nat :=
@@ -324,8 +325,8 @@ def plus (n : Nat) (k : Nat) : Nat :=
 :::
 
 :::paragraph
-In the definition of {anchorName plus}`plus`, the name {anchorName plus}`k'` is chosen to indicate that it is connected to, but not identical with, the argument {anchorName plus}`k`.
-For instance, walking through the evaluation of {anchorEvalStep plusThreeTwo 0}`plus 3 2` yields the following steps:
+{anchorName plus}`plus`의 정의에서 {anchorName plus}`k'`라는 이름은 인수 {anchorName plus}`k`와 관련이 있으면서도 서로 다른 값임을 드러내려고 골랐다.
+예를 들어 {anchorEvalStep plusThreeTwo 0}`plus 3 2`을 평가하는 과정을 따라가 보자.
 
 ```anchorEvalSteps  plusThreeTwo
 plus 3 2
@@ -355,8 +356,8 @@ Nat.succ (Nat.succ 3)
 :::
 
 :::paragraph
-One way to think about addition is that $`n + k` applies {anchorName times}`Nat.succ` $`k` times to $`n`.
-Similarly, multiplication $`n × k` adds $`n` to itself $`k` times and subtraction $`n - k` takes $`n`'s predecessor $`k` times.
+덧셈 $`n + k`은 $`n`에 {anchorName times}`Nat.succ`를 $`k`번 적용하는 연산으로 볼 수 있다.
+마찬가지로 곱셈 $`n × k`는 $`n`을 $`k`번 거듭 더하는 연산이고, 뺄셈 $`n - k`는 $`n`에서 시작해 전임자를 $`k`번 구하는 연산이다.
 
 ```anchor times
 def times (n : Nat) (k : Nat) : Nat :=
@@ -375,10 +376,10 @@ def minus (n : Nat) (k : Nat) : Nat :=
 :::
 
 :::paragraph
-Not every function can be easily written using structural recursion.
-The understanding of addition as iterated {anchorName plus}`Nat.succ`, multiplication as iterated addition, and subtraction as iterated predecessor suggests an implementation of division as iterated subtraction.
-In this case, if the numerator is less than the divisor, the result is zero.
-Otherwise, the result is the successor of dividing the numerator minus the divisor by the divisor.
+모든 함수를 구조적 재귀로 쉽게 작성할 수 있는 것은 아니다.
+덧셈을 {anchorName plus}`Nat.succ`의 반복, 곱셈을 덧셈의 반복, 뺄셈을 전임자 구하기의 반복으로 보았다면 나눗셈도 뺄셈을 반복해서 구현할 수 있을 듯하다.
+이때 나누어지는 수가 나누는 수보다 작으면 결과는 0이다.
+그렇지 않으면 나누어지는 수에서 나누는 수를 뺀 뒤, 그 차를 다시 나누는 수로 나눈 결과의 후속자가 답이다.
 
 ```anchor div
 def div (n : Nat) (k : Nat) : Nat :=
@@ -389,10 +390,10 @@ def div (n : Nat) (k : Nat) : Nat :=
 :::
 
 :::paragraph
-As long as the second argument is not {anchorTerm div}`0`, this program terminates, as it always makes progress towards the base case.
-However, it is not structurally recursive, because it doesn't follow the pattern of finding a result for zero and transforming a result for a smaller {anchorName div}`Nat` into a result for its successor.
-In particular, the recursive invocation of the function is applied to the result of another function call, rather than to an input constructor's argument.
-Thus, Lean rejects it with the following message:
+두 번째 인수가 {anchorTerm div}`0`이 아니면 매번 기저 사례에 가까워지므로 이 프로그램은 종료한다.
+하지만 구조적 재귀는 아니다. 0에 대한 결과를 정하고 더 작은 {anchorName div}`Nat` 값에 대한 결과로 그 후속자에 대한 결과를 구하는 방식을 따르지 않기 때문이다.
+특히 재귀 호출에 넘기는 것은 입력을 만든 생성자의 인수가 아니라, 다른 함수를 호출해서 얻은 값이다.
+그래서 Lean은 다음 메시지와 함께 정의를 거부한다.
 
 ```anchorError div
 fail to show termination for
@@ -415,6 +416,5 @@ h✝ : ¬n < k
 ⊢ n - k < n
 ```
 
-This message means that {anchorName div}`div` requires a manual proof of termination.
-This topic is explored in {ref "division-as-iterated-subtraction"}[the final chapter].
+이 메시지는 {anchorName div}`div`가 종료한다는 증명을 직접 작성해야 한다는 뜻이다. 이 주제는 {ref "division-as-iterated-subtraction"}[마지막 장]에서 다룬다.
 :::

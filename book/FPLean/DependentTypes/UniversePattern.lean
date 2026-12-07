@@ -10,25 +10,17 @@ open FPLean
 set_option verso.exampleProject "../examples"
 set_option verso.exampleModule "Examples.DependentTypes.Finite"
 
-#doc (Manual) "The Universe Design Pattern" =>
+#doc (Manual) "유니버스 설계 패턴" =>
 %%%
 tag := "universe-pattern"
+file := "The-Universe-Design-Pattern"
 %%%
 
-In Lean, types such as {anchorTerm sundries}`Type`, {anchorTerm sundries}`Type 3`, and {anchorTerm sundries}`Prop` that classify other types are known as universes.
-However, the term _universe_ is also used for a design pattern in which a datatype is used to represent a subset of Lean's types, and a function converts the datatype's constructors into actual types.
-The values of this datatype are called _codes_ for their types.
+Lean에서 {anchorTerm sundries}`Type`, {anchorTerm sundries}`Type 3`, {anchorTerm sundries}`Prop`처럼 다른 타입을 분류하는 타입을 유니버스라고 한다. _유니버스_라는 말은 설계 패턴의 이름이기도 하다. 이 패턴에서는 Lean 타입 중 일부를 데이터 타입으로 표현하고, 함수로 그 데이터 타입의 각 생성자를 실제 타입으로 바꾼다. 이 데이터 타입의 값 하나하나를 해당 타입의 *타입 코드*(code)라고 한다.
 
-Just like Lean's built-in universes, the universes implemented with this pattern are types that describe some collection of available types, even though the mechanism by which it is done is different.
-In Lean, there are types such as {anchorTerm sundries}`Type`, {anchorTerm sundries}`Type 3`, and {anchorTerm sundries}`Prop` that directly describe other types.
-This arrangement is referred to as {deftech}_universes à la Russell_.
-The user-defined universes described in this section represent all of their types as _data_, and include an explicit function to interpret these codes into actual honest-to-goodness types.
-This arrangement is referred to as {deftech}_universes à la Tarski_.
-While languages such as Lean that are based on dependent type theory almost always use Russell-style universes, Tarski-style universes are a useful pattern for defining APIs in these languages.
+이 패턴으로 구현한 유니버스도 Lean의 내장 유니버스처럼 사용 가능한 타입의 모음을 기술하는 타입이다. 다만 그 방법이 다르다. Lean에는 {anchorTerm sundries}`Type`, {anchorTerm sundries}`Type 3`, {anchorTerm sundries}`Prop`처럼 다른 타입들을 직접 분류하는 타입이 있다. 이런 방식을 {termAnchor "--tech-term-universes-___-la-Russell"}[]{deftech (key := "universes à la Russell")}[*러셀 방식 유니버스*](universes à la Russell)라고 한다. 이 절에서 정의할 사용자 정의 유니버스에서는 대상이 되는 타입을 모두 _데이터_로 표현하고, 이 코드를 실제 타입으로 해석하는 함수를 명시적으로 둔다. 이런 방식은 {termAnchor "--tech-term-universes-___-la-Tarski"}[]{deftech (key := "universes à la Tarski")}[*타르스키 방식 유니버스*](universes à la Tarski)라고 한다. Lean처럼 의존 타입 이론에 기반한 언어는 거의 언제나 러셀 방식 유니버스를 쓰지만, 이런 언어에서 API를 설계할 때는 타르스키 방식 유니버스가 유용하다.
 
-Defining a custom universe makes it possible to carve out a closed collection of types that can be used with an API.
-Because the collection of types is closed, recursion over the codes allows programs to work for _any_ type in the universe.
-One example of a custom universe has the codes {anchorName NatOrBool}`nat`, standing for {anchorName NatOrBool}`Nat`, and {anchorName NatOrBool}`bool`, standing for {anchorName NatOrBool}`Bool`:
+직접 유니버스를 정의하면 API에서 쓸 수 있는 타입을 미리 정해 닫힌 모음을 만들 수 있다. 모음이 닫혀 있으므로 타입 코드에 대한 재귀만으로도 그 유니버스 안의 _어떤_ 타입에서나 동작하는 프로그램을 작성할 수 있다. 예를 들어 다음 유니버스에는 {anchorName NatOrBool}`Nat`을 나타내는 코드 {anchorName NatOrBool}`nat`와 {anchorName NatOrBool}`Bool`을 나타내는 코드 {anchorName NatOrBool}`bool`가 있다.
 
 ```anchor NatOrBool
 inductive NatOrBool where
@@ -39,8 +31,7 @@ abbrev NatOrBool.asType (code : NatOrBool) : Type :=
   | .nat => Nat
   | .bool => Bool
 ```
-Pattern matching on a code allows the type to be refined, just as pattern matching on the constructors of {moduleName (module := Examples.DependentTypes)}`Vect` allows the expected length to be refined.
-For instance, a program that deserializes the types in this universe from a string can be written as follows:
+{moduleName (module := Examples.DependentTypes)}`Vect`의 생성자에 패턴 매칭하면 기대하는 길이가 구체화되듯이, 코드에 패턴 매칭하면 타입이 구체화된다. 예를 들어 문자열을 읽어 이 유니버스의 타입에 해당하는 값으로 역직렬화하는 프로그램을 다음과 같이 쓸 수 있다.
 
 ```anchor decode
 def decode (t : NatOrBool) (input : String) : Option t.asType :=
@@ -52,10 +43,9 @@ def decode (t : NatOrBool) (input : String) : Option t.asType :=
     | "false" => some false
     | _ => none
 ```
-Dependent pattern matching on {anchorName decode}`t` allows the expected result type {anchorTerm decode}`t.asType` to be respectively refined to {anchorTerm natOrBoolExamples}`NatOrBool.nat.asType` and {anchorTerm natOrBoolExamples}`NatOrBool.bool.asType`, and these compute to the actual types {anchorName NatOrBool}`Nat` and {anchorName NatOrBool}`Bool`.
+{anchorName decode}`t`에 의존적 패턴 매칭을 하면 기대하는 결과 타입 {anchorTerm decode}`t.asType`가 각각 {anchorTerm natOrBoolExamples}`NatOrBool.nat.asType`와 {anchorTerm natOrBoolExamples}`NatOrBool.bool.asType`로 구체화된다. 이들을 계산하면 실제 타입 {anchorName NatOrBool}`Nat`과 {anchorName NatOrBool}`Bool`이 나온다.
 
-Like any other data, codes may be recursive.
-The type {anchorName NestedPairs}`NestedPairs` codes for any possible nesting of the pair and natural number types:
+다른 데이터처럼 코드도 재귀적으로 정의할 수 있다. 다음 타입 {anchorName NestedPairs}`NestedPairs`는 자연수와 쌍을 임의로 중첩해 만든 타입을 나타낸다.
 
 ```anchor NestedPairs
 inductive NestedPairs where
@@ -66,8 +56,7 @@ abbrev NestedPairs.asType : NestedPairs → Type
   | .nat => Nat
   | .pair t1 t2 => asType t1 × asType t2
 ```
-In this case, the interpretation function {anchorName NestedPairs}`NestedPairs.asType` is recursive.
-This means that recursion over codes is required in order to implement {anchorName NestedPairsbeq}`BEq` for the universe:
+이 경우 해석 함수 {anchorName NestedPairs}`NestedPairs.asType`도 재귀적이다. 따라서 이 유니버스의 {anchorName NestedPairsbeq}`BEq`를 구현하려면 코드에 대한 재귀가 필요하다.
 
 ```anchor NestedPairsbeq
 def NestedPairs.beq (t : NestedPairs) (x y : t.asType) : Bool :=
@@ -79,8 +68,7 @@ instance {t : NestedPairs} : BEq t.asType where
   beq x y := t.beq x y
 ```
 
-Even though every type in the {anchorName beqNoCases}`NestedPairs` universe already has a {anchorName beqNoCases}`BEq` instance, type class search does not automatically check every possible case of a datatype in an instance declaration, because there might be infinitely many such cases, as with {anchorName beqNoCases}`NestedPairs`.
-Attempting to appeal directly to the {anchorName beqNoCases}`BEq` instances rather than explaining to Lean how to find them by recursion on the codes results in an error:
+{anchorName beqNoCases}`NestedPairs` 유니버스에 속하는 모든 타입에는 이미 {anchorName beqNoCases}`BEq` 인스턴스가 있다. 하지만 인스턴스 선언에서 타입 클래스 탐색이 데이터 타입의 가능한 경우를 하나하나 확인해 주지는 않는다. {anchorName beqNoCases}`NestedPairs`에서처럼 경우가 무한히 많을 수도 있기 때문이다. 코드에 대한 재귀로 인스턴스를 찾는 방법을 Lean에 알려 주지 않고 바로 {anchorName beqNoCases}`BEq` 인스턴스를 쓰려고 하면 오류가 난다.
 ```anchor beqNoCases
 instance {t : NestedPairs} : BEq t.asType where
   beq x y := x == y
@@ -91,43 +79,32 @@ failed to synthesize instance of type class
 
 Hint: Type class instance resolution failures can be inspected with the `set_option trace.Meta.synthInstance true` command.
 ```
-The {anchorName beqNoCases}`t` in the error message stands for an unknown value of type {anchorName beqNoCases}`NestedPairs`.
+오류 메시지의 {anchorName beqNoCases}`t`는 아직 정해지지 않은 {anchorName beqNoCases}`NestedPairs` 타입의 값을 나타낸다.
 
-# Type Classes vs Universes
+# 타입 클래스와 유니버스
 %%%
 tag := "type-classes-vs-universe-pattern"
 %%%
 
-Type classes allow an open-ended collection of types to be used with an API as long as they have implementations of the necessary interfaces.
-In most cases, this is preferable.
-It is hard to predict all use cases for an API ahead of time, and type classes are a convenient way to allow library code to be used with more types than the original author expected.
+타입 클래스를 쓰면 필요한 인터페이스를 구현한 타입은 얼마든지 API에 사용할 수 있다. 대부분의 경우에는 이 편이 바람직하다. API를 어디에 쓸지 미리 전부 예측하기는 어렵다. 타입 클래스를 쓰면 라이브러리 작성자가 처음에 예상하지 못한 타입에도 그 코드를 쉽게 쓸 수 있다.
 
-A universe à la Tarski, on the other hand, restricts the API to be usable only with a predetermined collection of types.
-This is useful in a few situations:
- * When a function should act very differently depending on which type it is passed—it is impossible to pattern match on types themselves, but pattern matching on codes for types is allowed
- * When an external system inherently limits the types of data that may be provided, and extra flexibility is not desired
- * When additional properties of a type are required over and above the implementation of some operations
+반면 타르스키 방식 유니버스에서는 미리 정한 타입에만 API를 쓸 수 있다. 다음과 같은 상황에서 유용하다.
+ * 어떤 타입을 받느냐에 따라 함수의 동작이 크게 달라져야 할 때. 타입 자체에는 패턴 매칭할 수 없지만 타입을 나타내는 코드에는 할 수 있다.
+ * 외부 시스템이 받아들이는 데이터 타입에 본래 제약이 있어 그 이상의 유연성이 필요하지 않을 때.
+ * 몇몇 연산을 구현하는 것 외에 타입이 만족해야 할 성질이 더 있을 때.
 
-Type classes are useful in many of the same situations as interfaces in Java or C#, while a universe à la Tarski can be useful in cases where a sealed class might be used, but where an ordinary inductive datatype is not usable.
+Java나 C#의 인터페이스가 유용한 상황에는 타입 클래스가 유용할 때가 많다. 한편 봉인 클래스(sealed class)를 쓸 법한 상황인데 일반 귀납적 데이터 타입을 쓰기 어렵다면 타르스키 방식 유니버스가 도움이 될 수 있다.
 
-# A Universe of Finite Types
+# 유한 타입의 유니버스
 %%%
 tag := "finite-type-universe"
 %%%
 
-Restricting the types that can be used with an API to a predetermined collection can enable operations that would be impossible for an open-ended API.
-For example, functions can't normally be compared for equality.
-Functions should be considered equal when they map the same inputs to the same outputs.
-Checking this could take infinite amounts of time, because comparing two functions with type {anchorTerm sundries}`Nat → Bool` would require checking that the functions returned the same {anchorName sundries}`Bool` for each and every {anchorName sundries}`Nat`.
+API에서 허용하는 타입을 미리 정하면 어떤 타입에나 열려 있는 API에서는 불가능한 연산도 가능해진다. 예를 들어 보통 함수끼리는 같은지 비교할 수 없다. 두 함수가 같은 입력에 같은 출력을 돌려주면 같다고 보아야 한다. 이 조건을 검사하는 데에는 무한한 시간이 걸릴 수 있다. 타입이 {anchorTerm sundries}`Nat → Bool`인 두 함수를 비교하려면 모든 {anchorName sundries}`Nat` 값 하나하나에 대해 두 함수가 같은 {anchorName sundries}`Bool` 값을 반환하는지 확인해야 하기 때문이다.
 
-In other words, a function from an infinite type is itself infinite.
-Functions can be viewed as tables, and a function whose argument type is infinite requires infinitely many rows to represent each case.
-But functions from finite types require only finitely many rows in their tables, making them finite.
-Two functions whose argument type is finite can be checked for equality by enumerating all possible arguments, calling the functions on each of them, and then comparing the results.
-Checking higher-order functions for equality requires generating all possible functions of a given type, which additionally requires that the return type is finite so that each element of the argument type can be mapped to each element of the return type.
-This is not a _fast_ method, but it does complete in finite time.
+달리 말해 무한 타입을 입력으로 받는 함수는 그 자체로 무한하다. 함수를 표로 보면 인수 타입이 무한할 때 모든 경우를 담으려면 행도 무한히 많아야 한다. 반면 유한 타입을 인수로 받는 함수는 표의 행 수가 유한하다. 따라서 가능한 인수를 모두 나열하고 각각에 두 함수를 적용한 뒤 결과를 비교하면 두 함수가 같은지 검사할 수 있다. 고차 함수끼리 비교하려면 주어진 타입의 함수를 모두 생성해야 한다. 이때는 인수 타입의 각 원소에 반환 타입의 각 원소를 대응시켜 보아야 하므로 반환 타입도 유한해야 한다. _빠른_ 방법은 아니지만 유한한 시간 안에 끝난다.
 
-One way to represent finite types is by a universe:
+유한 타입을 나타내는 방법 하나는 유니버스를 정의하는 것이다.
 
 ```anchor Finite
 inductive Finite where
@@ -142,11 +119,10 @@ abbrev Finite.asType : Finite → Type
   | .pair t1 t2 => asType t1 × asType t2
   | .arr dom cod => asType dom → asType cod
 ```
-In this universe, the constructor {anchorName Finite}`arr` stands for the function type, which is written with an {anchorName Finite}`arr`ow.
+이 유니버스에서 생성자 {anchorName Finite}`arr`는 함수 타입을 나타낸다. 이름은 함수 타입의 화살표({anchorName Finite}`arr`ow)에서 왔다.
 
 :::paragraph
-Comparing two values from this universe for equality is almost the same as in the {anchorName NestedPairs}`NestedPairs` universe.
-The only important difference is the addition of the case for {anchorName Finite}`arr`, which uses a helper called {anchorName FiniteAll}`Finite.enumerate` to generate every value from the type coded for by {anchorName FiniteBeq}`dom`, checking that the two functions return equal results for every possible input:
+이 유니버스의 값 두 개가 같은지 비교하는 과정은 {anchorName NestedPairs}`NestedPairs` 유니버스와 거의 같다. 중요한 차이는 {anchorName Finite}`arr`인 경우가 추가된다는 점이다. 이 경우 보조 함수 {anchorName FiniteAll}`Finite.enumerate`로 {anchorName FiniteBeq}`dom`이 나타내는 타입의 값을 모두 생성해, 가능한 모든 입력에서 두 함수가 같은 결과를 반환하는지 검사한다.
 
 ```anchor FiniteBeq
 def Finite.beq (t : Finite) (x y : t.asType) : Bool :=
@@ -157,32 +133,31 @@ def Finite.beq (t : Finite) (x y : t.asType) : Bool :=
   | .arr dom cod =>
     dom.enumerate.all fun arg => beq cod (x arg) (y arg)
 ```
-The standard library function {anchorName sundries}`List.all` checks that the provided function returns {anchorName sundries}`true` on every entry of a list.
-This function can be used to compare functions on the Booleans for equality:
+표준 라이브러리 함수 {anchorName sundries}`List.all`은 주어진 함수가 리스트의 모든 원소에서 {anchorName sundries}`true`를 반환하는지 검사한다. 이 함수를 쓰면 불리언을 인수로 받는 함수들을 비교할 수 있다.
 ```anchor arrBoolBoolEq
 #eval Finite.beq (.arr .bool .bool) (fun _ => true) (fun b => b == b)
 ```
 ```anchorInfo arrBoolBoolEq
 true
 ```
-It can also be used to compare functions from the standard library:
+표준 라이브러리의 함수들도 비교할 수 있다.
 ```anchor arrBoolBoolEq2
 #eval Finite.beq (.arr .bool .bool) (fun _ => true) not
 ```
 ```anchorInfo arrBoolBoolEq2
 false
 ```
-It can even compare functions built using tools such as function composition:
+함수 합성 같은 도구로 만든 함수도 비교할 수 있다.
 ```anchor arrBoolBoolEq3
 #eval Finite.beq (.arr .bool .bool) id (not ∘ not)
 ```
 ```anchorInfo arrBoolBoolEq3
 true
 ```
-This is because the {anchorName Finite}`Finite` universe codes for Lean's _actual_ function type, not a special analogue created by the library.
+이는 {anchorName Finite}`Finite` 유니버스가 라이브러리 전용으로 흉내 낸 함수 타입이 아니라 Lean의 _실제_ 함수 타입을 코드로 나타내기 때문이다.
 :::
 
-The implementation of {anchorName FiniteAll}`enumerate` is also by recursion on the codes from {anchorName FiniteAll}`Finite`.
+{anchorName FiniteAll}`enumerate`도 {anchorName FiniteAll}`Finite`의 코드에 대한 재귀로 구현한다.
 ```anchor FiniteAll
   def Finite.enumerate (t : Finite) : List t.asType :=
     match t with
@@ -191,11 +166,7 @@ The implementation of {anchorName FiniteAll}`enumerate` is also by recursion on 
     | .pair t1 t2 => t1.enumerate.product t2.enumerate
     | .arr dom cod => dom.functions cod.enumerate
 ```
-In the case for {anchorName Finite}`Unit`, there is only a single value.
-In the case for {anchorName Finite}`Bool`, there are two values to return ({anchorName sundries}`true` and {anchorName sundries}`false`).
-In the case for pairs, the result should be the Cartesian product of the values for the type coded for by {anchorName FiniteAll}`t1` and the values for the type coded for by {anchorName FiniteAll}`t2`.
-In other words, every value from {anchorName FiniteAll}`dom` should be paired with every value from {anchorName FiniteAll}`cod`.
-The helper function {anchorName ListProduct}`List.product` can certainly be written with an ordinary recursive function, but here it is defined using {kw}`for` in the identity monad:
+{anchorName Finite}`Unit`에는 값이 하나뿐이다. {anchorName Finite}`Bool`에서는 값이 {anchorName sundries}`true`와 {anchorName sundries}`false` 두 개다. 쌍에서는 {anchorName FiniteAll}`t1`이 나타내는 타입의 값들과 {anchorName FiniteAll}`t2`가 나타내는 타입의 값들의 데카르트 곱을 구해야 한다. 즉 {anchorName FiniteAll}`dom`에서 온 모든 값을 {anchorName FiniteAll}`cod`에서 온 모든 값과 하나씩 짝지어야 한다. 보조 함수 {anchorName ListProduct}`List.product`는 보통의 재귀 함수로 작성할 수도 있지만, 여기서는 항등 모나드에서 {kw}`for` 반복문을 써서 정의한다.
 
 ```anchor ListProduct
 def List.product (xs : List α) (ys : List β) : List (α × β) := Id.run do
@@ -205,13 +176,11 @@ def List.product (xs : List α) (ys : List β) : List (α × β) := Id.run do
       out := (x, y) :: out
   pure out.reverse
 ```
-Finally, the case of {anchorName FiniteAll}`Finite.enumerate` for functions delegates to a helper called {anchorName FiniteFunctionSigStart}`Finite.functions` that takes a list of all of the return values to target as an argument.
+마지막으로 {anchorName FiniteAll}`Finite.enumerate`에서 함수 타입에 해당하는 경우는 보조 함수 {anchorName FiniteFunctionSigStart}`Finite.functions`에 맡긴다. 이 함수는 반환할 수 있는 값을 모두 담은 리스트를 인수로 받는다.
 
-Generally speaking, generating all of the functions from some finite type to a collection of result values can be thought of as generating the functions' tables.
-Each function assigns an output to each input, which means that a given function has $`k` rows in its table when there are $`k` possible arguments.
-Because each row of the table could select any of $`n` possible outputs, there are $`n ^ k` potential functions to generate.
+일반적으로 유한 타입에서 주어진 결과값들로 가는 모든 함수를 생성하는 일은 함수의 표를 모두 만드는 일로 생각할 수 있다. 함수 하나는 각 입력에 출력 하나를 대응시키므로 가능한 인수가 $`k`개이면 표에 $`k`개의 행이 있다. 각 행에 가능한 출력 $`n`개 중 하나를 고를 수 있으므로 생성할 수 있는 함수는 $`n ^ k`개다.
 
-Once again, generating the functions from a finite type to some list of values is recursive on the code that describes the finite type:
+이번에도 유한 타입에서 주어진 값의 리스트로 가는 함수들을 생성할 때는 유한 타입을 나타내는 코드에 재귀를 쓴다.
 ```anchor FiniteFunctionSigStart
 def Finite.functions
     (t : Finite)
@@ -219,14 +188,15 @@ def Finite.functions
   match t with
 ```
 
-The table for functions from {anchorName Finite}`Unit` contains one row, because the function can't pick different results based on which input it is provided.
-This means that one function is generated for each potential input.
+{anchorName Finite}`Unit`에서 출발하는 함수의 표에는 행이 하나뿐이다. 어떤 입력을 받았는지에 따라 결과를 달리할 여지가 없다. 따라서 가능한 입력 하나마다 함수 하나를 생성한다.
+
+역자주: 원문은 이 대목을 ‘입력’이라고 설명한다. 아래 코드에서 순회하는 리스트는 가능한 결과값들의 목록이다. 유닛 타입의 입력은 하나뿐이므로, 가능한 결과값마다 그 값을 반환하는 상수 함수가 하나씩 생긴다.
 ```anchor FiniteFunctionUnit
 | .unit =>
   results.map fun r =>
     fun () => r
 ```
-There are $`n^2` functions from {anchorName sundries}`Bool` when there are $`n` result values, because each individual function of type {anchorTerm sundries}`Bool → α` uses the {anchorName sundries}`Bool` to select between two particular {anchorName sundries}`α`s:
+가능한 결과값이 $`n`개이면 {anchorName sundries}`Bool`에서 출발하는 함수는 $`n^2`개다. {anchorTerm sundries}`Bool → α` 타입의 함수 하나는 {anchorName sundries}`Bool` 값에 따라 미리 정해진 {anchorName sundries}`α` 값 두 개 중 하나를 고르기 때문이다.
 ```anchor FiniteFunctionBool
 | .bool =>
   (results.product results).map fun (r1, r2) =>
@@ -234,9 +204,7 @@ There are $`n^2` functions from {anchorName sundries}`Bool` when there are $`n` 
       | true => r1
       | false => r2
 ```
-Generating the functions from pairs can be achieved by taking advantage of currying.
-A function from a pair can be transformed into a function that takes the first element of the pair and returns a function that's waiting for the second element of the pair.
-Doing this allows {anchorName FiniteFunctionSigStart}`Finite.functions` to be used recursively in this case:
+쌍을 인수로 받는 함수를 생성할 때는 커링을 활용할 수 있다. 쌍을 받는 함수를 첫 번째 원소를 받은 뒤 두 번째 원소를 기다리는 함수를 반환하는 함수로 바꾸면 된다. 그러면 이 경우에도 {anchorName FiniteFunctionSigStart}`Finite.functions`를 재귀 호출할 수 있다.
 ```anchor FiniteFunctionPair
 | .pair t1 t2 =>
   let f1s := t1.functions <| t2.functions results
@@ -245,27 +213,20 @@ Doing this allows {anchorName FiniteFunctionSigStart}`Finite.functions` to be us
       f x y
 ```
 
-Generating higher-order functions is a bit of a brain bender.
-Each higher-order function takes a function as its argument.
-This argument function can be distinguished from other functions based on its input/output behavior.
-In general, the higher-order function can apply the argument function to every possible argument, and it can then carry out any possible behavior based on the result of applying the argument function.
-This suggests a means of constructing the higher-order functions:
- * Begin with a list of all possible arguments to the function that is itself an argument.
- * For each possible argument, construct all possible behaviors that can result from the observation of applying the argument function to the possible argument. This can be done using {anchorName FiniteFunctionSigStart}`Finite.functions` and recursion over the rest of the possible arguments, because the result of the recursion represents the functions based on the observations of the rest of the possible arguments. {anchorName FiniteFunctionSigStart}`Finite.functions` constructs all the ways of achieving these based on the observation for the current argument.
- * For potential behavior in response to these observations, construct a higher-order function that applies the argument function to the current possible argument. The result of this is then passed to the observation behavior.
- * The base case of the recursion is a higher-order function that observes nothing for each result value—it ignores the argument function and simply returns the result value.
+고차 함수를 생성하는 일은 조금 더 생각해야 한다. 고차 함수의 인수는 함수다. 이 인수로 받은 함수를 다른 함수와 구별할 단서는 입력에 따라 어떤 출력을 내는지다. 일반적으로 고차 함수는 가능한 모든 인수에 그 함수를 적용해 보고, 관찰한 결과에 따라 갖가지 방식으로 동작할 수 있다. 여기서 고차 함수를 만드는 방법을 얻는다.
+ * 먼저 인수로 받을 함수에 넘길 수 있는 모든 인수를 리스트로 만든다.
+ * 각 인수에 대해, 인수로 받은 함수를 그 값에 적용해 결과를 관찰한 뒤 취할 수 있는 모든 동작을 구성한다. {anchorName FiniteFunctionSigStart}`Finite.functions`와 나머지 인수에 대한 재귀를 이용하면 된다. 재귀 호출의 결과는 나머지 입력에 대한 관찰로 정해지는 함수들을 나타낸다. {anchorName FiniteFunctionSigStart}`Finite.functions`는 현재 입력에서 얻은 관찰 결과에 따라 그중 하나를 택하는 모든 방법을 구성한다.
+ * 가능한 동작마다 고차 함수를 하나 만든다. 이 고차 함수는 인수로 받은 함수를 현재 입력에 적용하고, 관찰 결과에 대응하는 동작에 그 값을 넘긴다.
+ * 재귀의 기저 경우에는 가능한 결과값마다 아무것도 관찰하지 않는 고차 함수 하나를 만든다. 이 함수는 인수로 받은 함수를 무시하고 해당 결과값을 그대로 반환한다.
 
-Defining this recursive function directly causes Lean to be unable to prove that the whole function terminates.
-However, using a simpler form of recursion called a _right fold_ can be used to make it clear to the termination checker that the function terminates.
-A right fold takes three arguments: a step function that combines the head of the list with the result of the recursion over the tail, a default value to return when the list is empty, and the list being processed.
-It then analyzes the list, essentially replacing each {lit}`::` in the list with a call to the step function and replacing {lit}`[]` with the default value:
+이 재귀 함수를 곧바로 정의하면 Lean은 전체 함수가 종료함을 증명하지 못한다. 하지만 더 단순한 재귀 형태인 *오른쪽 접기*(right fold)를 쓰면 종료 검사기가 함수의 종료를 확인할 수 있다. 오른쪽 접기는 인수를 세 개 받는다. 리스트의 머리와 꼬리에 대한 재귀 결과를 결합하는 단계 함수, 리스트가 비었을 때 반환할 기본값, 처리할 리스트다. 그런 다음 리스트의 구조를 따라가며 사실상 각 {lit}`::`를 단계 함수 호출로 바꾸고 {lit}`[]`를 기본값으로 바꾼다.
 
 ```anchor foldr
 def List.foldr (f : α → β → β) (default : β) : List α → β
   | []     => default
   | a :: l => f a (foldr f default l)
 ```
-Finding the sum of the {anchorName sundries}`Nat`s in a list can be done with {anchorName foldrSum}`foldr`:
+{anchorName foldrSum}`foldr`로 리스트에 든 {anchorName sundries}`Nat` 값들의 합을 구할 수 있다.
 ```anchorEvalSteps foldrSum
 [1, 2, 3, 4, 5].foldr (· + ·) 0
 ===>
@@ -276,7 +237,7 @@ Finding the sum of the {anchorName sundries}`Nat`s in a list can be done with {a
 15
 ```
 
-With {anchorName foldrSum}`foldr`, the higher-order functions can be created as follows:
+{anchorName foldrSum}`foldr`를 쓰면 다음과 같이 고차 함수들을 만들 수 있다.
 ```anchor FiniteFunctionArr
     | .arr t1 t2 =>
       let args := t1.enumerate
@@ -289,7 +250,7 @@ With {anchorName foldrSum}`foldr`, the higher-order functions can be created as 
             fun f => more (f arg) f)
         base
 ```
-The complete definition of {anchorName FiniteFunctions}`Finite.functions` is:
+{anchorName FiniteFunctions}`Finite.functions`의 전체 정의는 다음과 같다.
 ```anchor FiniteFunctions
 def Finite.functions
     (t : Finite)
@@ -322,14 +283,13 @@ def Finite.functions
 
 
 
-Because {anchorName MutualStart}`Finite.enumerate` and {anchorName FiniteFunctions}`Finite.functions` call each other, they must be defined in a {kw}`mutual` block.
-In other words, right before the definition of {anchorName MutualStart}`Finite.enumerate` is the {kw}`mutual` keyword:
+{anchorName MutualStart}`Finite.enumerate`와 {anchorName FiniteFunctions}`Finite.functions`가 서로를 호출하므로 두 함수는 {kw}`mutual` 블록에 정의해야 한다. 따라서 {anchorName MutualStart}`Finite.enumerate` 정의 바로 앞에 {kw}`mutual` 키워드를 쓰고
 ```anchor MutualStart
 mutual
   def Finite.enumerate (t : Finite) : List t.asType :=
     match t with
 ```
-and right after the definition of {anchorName FiniteFunctions}`Finite.functions` is the {kw}`end` keyword:
+{anchorName FiniteFunctions}`Finite.functions` 정의가 끝난 바로 다음에 {kw}`end` 키워드를 쓴다.
 ```anchor MutualEnd
     | .arr t1 t2 =>
       let args := t1.enumerate
@@ -344,26 +304,22 @@ and right after the definition of {anchorName FiniteFunctions}`Finite.functions`
 end
 ```
 
-This algorithm for comparing functions is not particularly practical.
-The number of cases to check grows exponentially; even a simple type like {anchorTerm lots}`((Bool × Bool) → Bool) → Bool` describes {anchorInfoText nestedFunLength}`65536` distinct functions.
-Why are there so many?
-Based on the reasoning above, and using $`\left| T \right|` to represent the number of values described by the type $`T`, we should expect that
+이 함수 비교 알고리즘은 그다지 실용적이지 않다. 검사할 경우의 수가 지수적으로 늘어난다. {anchorTerm lots}`((Bool × Bool) → Bool) → Bool`처럼 단순해 보이는 타입에도 서로 다른 함수가 {anchorInfoText nestedFunLength}`65536`개나 있다. 왜 이토록 많을까? 타입 $`T`의 값의 개수를 $`\left| T \right|`로 적고 앞의 논리를 적용하면 다음과 같다.
 $$`\left| \left( \left( \mathtt{Bool} \times \mathtt{Bool} \right) \rightarrow \mathtt{Bool} \right) \rightarrow \mathtt{Bool} \right|`
-is
+이 값은 다음 식과 같고
 $$`\left|\mathrm{Bool}\right|^{\left| \left( \mathtt{Bool} \times \mathtt{Bool} \right) \rightarrow \mathtt{Bool} \right| },`
-which is
+이를 계산하면
 $$`2^{2^{\left| \mathtt{Bool} \times \mathtt{Bool} \right| }},`
-which is
+다시 다음 값을 얻는다.
 $$`2^{2^4}`
-or 65536.
-Nested exponentials grow quickly, and there are many higher-order functions.
+즉 65536이다. 지수의 지수는 빠르게 커지고, 고차 함수의 수는 많다.
 
 
-# Exercises
+# 연습문제
 %%%
 tag := "universe-exercises"
 %%%
 
- * Write a function that converts any value from a type coded for by {anchorName Finite}`Finite` into a string. Functions should be represented as their tables.
- * Add the empty type {anchorName sundries}`Empty` to {anchorName Finite}`Finite` and {anchorName FiniteBeq}`Finite.beq`.
- * Add {anchorName sundries}`Option` to {anchorName Finite}`Finite` and {anchorName FiniteBeq}`Finite.beq`.
+ * {anchorName Finite}`Finite`의 코드가 나타내는 어느 타입의 값이든 문자열로 바꾸는 함수를 작성하라. 함수는 표로 나타내라.
+ * {anchorName Finite}`Finite`와 {anchorName FiniteBeq}`Finite.beq`에 빈 타입 {anchorName sundries}`Empty`를 추가하라.
+ * {anchorName Finite}`Finite`와 {anchorName FiniteBeq}`Finite.beq`에 {anchorName sundries}`Option`을 추가하라.

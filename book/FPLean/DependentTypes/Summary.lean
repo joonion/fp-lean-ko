@@ -10,91 +10,58 @@ open FPLean
 set_option verso.exampleProject "../examples"
 set_option verso.exampleModule "Examples.DependentTypes"
 
-#doc (Manual) "Summary" =>
+#doc (Manual) "요약" =>
 %%%
+file := "Summary"
 tag := "dependent-types-summary"
 %%%
 
-# Dependent Types
+# 의존 타입
 %%%
-tag := none
-%%%
-
-Dependent types, where types contain non-type code such as function calls and ordinary data constructors, lead to a massive increase in the expressive power of a type system.
-The ability to _compute_ a type from the _value_ of an argument means that the return type of a function can vary based on which argument is provided.
-This can be used, for example, to have the result type of a database query depend on the database's schema and the specific query issued, without needing any potentially-failing cast operations on the result of the query.
-When the query changes, so does the type that results from running it, enabling immediate compile-time feedback.
-
-When a function's return type depends on a value, analyzing the value with pattern matching can result in the type being _refined_, as a variable that stands for a value is replaced by the constructors in the pattern.
-The type signature of a function documents the way that the return type depends on the argument value, and pattern matching then explains how the return type can be fulfilled for each potential argument.
-
-Ordinary code that occurs in types is run during type checking, though {kw}`partial` functions that might loop infinitely are not called.
-Mostly, this computation follows the rules of ordinary evaluation that were introduced in {ref "evaluating"}[the very beginning of this book], with expressions being progressively replaced by their values until a final value is found.
-Computation during type checking has an important difference from run-time computation: some values in types may be _variables_ whose values are not yet known.
-In these cases, pattern-matching gets “stuck” and does not proceed until or unless a particular constructor is selected, e.g. by pattern matching.
-Type-level computation can be seen as a kind of partial evaluation, where only the parts of the program that are sufficiently known need to be evaluated and other parts are left alone.
-
-# The Universe Pattern
-%%%
-tag := none
+tag := "Functional-Programming-in-Lean--Programming-with-Dependent-Types--Summary--Dependent-Types"
 %%%
 
-A common pattern when working with dependent types is to section off some subset of the type system.
-For example, a database query library might be able to return varying-length strings, fixed-length strings, or numbers in certain ranges, but it will never return a function, a user-defined datatype, or an {anchorName otherEx}`IO` action.
-A domain-specific subset of the type system can be defined by first defining a datatype with constructors that match the structure of the desired types, and then defining a function that interprets values from this datatype into honest-to-goodness types.
-The constructors are referred to as _codes_ for the types in question, and the entire pattern is sometimes referred to as a _universe à la Tarski_, or just as a _universe_ when context makes it clear that universes such as {anchorTerm otherEx}`Type 3` or {anchorTerm otherEx}`Prop` are not what's meant.
+의존 타입에서는 함수 호출이나 일반 데이터 생성자처럼 타입 자체가 아닌 코드도 타입에 들어갈 수 있다. 덕분에 타입 시스템의 표현력이 크게 높아진다. 인수의 _값_으로 타입을 _계산_할 수 있으므로 함수의 반환 타입이 실제로 넘긴 인수에 따라 달라질 수 있다. 예를 들어 데이터베이스 질의의 결과 타입을 데이터베이스 스키마와 주어진 질의에 따라 정하면, 질의 결과에 실패할 수도 있는 타입 변환을 적용할 필요가 없다. 질의가 달라지면 실행 결과의 타입도 달라져 컴파일 시점에 즉시 피드백을 받는다.
 
-Custom universes are an alternative to defining a type class with instances for each type of interest.
-Type classes are extensible, but extensibility is not always desired.
-Defining a custom universe has a number of advantages over using the types directly:
- * Generic operations that work for _any_ type in the universe, such as equality testing and serialization, can be implemented by recursion on codes.
- * The types accepted by external systems can be represented precisely, and the definition of the code datatype serves to document what can be expected.
- * Lean's pattern matching completeness checker ensures that no codes are forgotten, while solutions based on type classes defer missing instance errors to client code.
+함수의 반환 타입이 어떤 값에 의존할 때 그 값에 패턴 매칭하면, 값을 나타내던 변수 자리에 패턴의 생성자가 들어가면서 타입이 _구체화_될 수 있다. 함수의 타입 시그니처는 반환 타입이 인수 값에 어떻게 의존하는지 알려 주고, 패턴 매칭은 인수의 각 경우에 그 반환 타입을 어떻게 채울지 보여 준다.
 
+타입에 들어 있는 보통 코드는 타입 검사 중에 실행된다. 다만 무한히 반복할 수 있는 {kw}`partial` 함수는 호출하지 않는다. 이 계산은 대체로 {ref "evaluating"}[책 첫머리]에서 소개한 보통의 평가 규칙을 따른다. 최종 값을 얻을 때까지 식을 그 값으로 차례로 바꾼다. 실행 시점의 계산과 다른 중요한 점은 타입 안에 아직 값을 알 수 없는 _변수_가 있을 수 있다는 것이다. 이때는 패턴 매칭이 ‘막힌다’. 예를 들어 다른 곳에서 패턴 매칭을 해 특정 생성자가 드러나기 전까지는 더 진행하지 못한다. 그런 의미에서 타입 수준 계산은 일종의 부분 평가다. 프로그램에서 충분한 정보를 아는 부분만 평가하고 나머지는 그대로 둔다.
 
-# Indexed Families
+# 유니버스 패턴
 %%%
-tag := none
+tag := "Functional-Programming-in-Lean--Programming-with-Dependent-Types--Summary--The-Universe-Pattern"
 %%%
 
-Datatypes can take two separate kinds of arguments: _parameters_ are identical in each constructor of the datatype, while _indices_ may vary between constructors.
-For a given choice of index, only some constructors of the datatype are available.
-As an example, {anchorName otherEx}`Vect.nil` is available only when the length index is {anchorTerm Vect}`0`, and {anchorName consNotLengthN}`Vect.cons` is available only when the length index is {anchorTerm Vect}`n+1` for some {anchorName Vect}`n`.
-While parameters are typically written as named arguments before the colon in a datatype declaration, and indices as arguments in a function type after the colon, Lean can infer when an argument after the colon is used as a parameter.
+의존 타입을 다룰 때 자주 쓰는 패턴은 타입 시스템의 일부만 따로 떼어 내는 것이다. 예를 들어 데이터베이스 질의 라이브러리는 가변 길이 문자열, 고정 길이 문자열, 특정 범위의 수를 반환할 수 있지만 함수나 사용자 정의 데이터 타입, {anchorName otherEx}`IO` 작업을 반환할 일은 없다. 특정 분야에 쓸 타입들만 따로 정의하려면 먼저 원하는 타입의 구조에 대응하는 생성자를 갖춘 데이터 타입을 만든다. 그런 다음 이 데이터 타입의 값을 실제 타입으로 해석하는 함수를 정의한다. 생성자로 만든 값은 해당 타입의 _코드_라고 한다. 이 패턴 전체를 _타르스키 방식 유니버스_라고 하며, 문맥상 {anchorTerm otherEx}`Type 3`이나 {anchorTerm otherEx}`Prop` 같은 유니버스를 뜻하지 않는 것이 분명하면 간단히 _유니버스_라고도 한다.
 
-Indexed families allow the expression of complicated relationships between data, all checked by the compiler.
-The datatype's invariants can be encoded directly, and there is no way to violate them, not even temporarily.
-Informing the compiler about the datatype's invariants brings a major benefit: the compiler can now inform the programmer about what must be done to satisfy them.
-The strategic use of compile-time errors, especially those resulting from underscores, can make it possible to offload some of the programming thought process to Lean, freeing up the programmer's mind to worry about other things.
+관심 있는 타입마다 타입 클래스 인스턴스를 정의하는 대신 사용자 정의 유니버스를 만들 수 있다. 타입 클래스는 확장할 수 있지만 확장 가능성이 언제나 필요한 것은 아니다. 타입 자체를 직접 쓰는 것과 비교하면 사용자 정의 유니버스에는 몇 가지 이점이 있다.
+ * 같은지 검사하거나 직렬화하는 연산처럼 유니버스 안의 _모든_ 타입에 쓸 수 있는 연산을 코드에 대한 재귀로 구현할 수 있다.
+ * 외부 시스템이 받아들이는 타입을 정확히 나타낼 수 있고, 코드의 데이터 타입 정의 자체가 어떤 타입을 기대할 수 있는지 보여 주는 문서가 된다.
+ * Lean의 패턴 매칭 완전성 검사가 빠뜨린 코드가 없는지 확인해 준다. 타입 클래스에 기반한 방식에서는 빠진 인스턴스가 있어도 라이브러리를 호출하는 코드에 이르러서야 오류가 난다.
 
-Encoding invariants using indexed families can lead to difficulties.
-First off, each invariant requires its own datatype, which then requires its own support libraries.
-{anchorName otherEx}`List.zip` and {anchorName VectZip}`Vect.zip` are not interchangeable, after all.
-This can lead to code duplication.
-Secondly, convenient use of indexed families requires that the recursive structure of functions used in types match the recursive structure of the programs being type checked.
-Programming with indexed families is the art of arranging for the right coincidences to occur.
-While it's possible to work around missing coincidences with appeals to equality proofs, it is difficult, and it leads to programs littered with cryptic justifications.
-Thirdly, running complicated code on large values during type checking can lead to compile-time slowdowns.
-Avoiding these slowdowns for complicated programs can require specialized techniques.
 
-# Definitional and Propositional Equality
+# 인덱스를 갖는 타입족
 %%%
-tag := none
+tag := "Functional-Programming-in-Lean--Programming-with-Dependent-Types--Summary--Indexed-Families"
 %%%
 
-Lean's type checker must, from time to time, check whether two types should be considered interchangeable.
-Because types can contain arbitrary programs, it must therefore be able to check arbitrary programs for equality.
-However, there is no efficient algorithm to check arbitrary programs for fully-general mathematical equality.
-To work around this, Lean contains two notions of equality:
+데이터 타입은 두 종류의 인수를 받을 수 있다. _매개변수_는 모든 생성자에서 같아야 하고 _인덱스_는 생성자마다 다를 수 있다. 특정 인덱스를 고르면 데이터 타입의 생성자 중 일부만 쓸 수 있다. 예를 들어 {anchorName otherEx}`Vect.nil`은 길이 인덱스가 {anchorTerm Vect}`0`일 때만 가능하고, {anchorName consNotLengthN}`Vect.cons`는 어떤 {anchorName Vect}`n`에 대해 길이 인덱스가 {anchorTerm Vect}`n+1`일 때만 가능하다. 데이터 타입을 선언할 때 매개변수는 보통 콜론 앞에 이름을 붙여 쓰고 인덱스는 콜론 뒤의 함수 타입에 인수로 쓴다. 다만 Lean은 콜론 뒤에 쓴 인수도 쓰임새를 보고 매개변수로 판단할 수 있다.
 
- * _Definitional equality_ is an underapproximation of equality that essentially checks for equality of syntactic representation modulo computation and renaming of bound variables. Lean automatically checks for definitional equality in situations where it is required.
+인덱스를 갖는 타입족은 데이터 사이의 복잡한 관계를 표현하고 컴파일러가 그 관계를 검사하게 한다. 데이터 타입에 불변 조건을 직접 담으면 잠시라도 그 조건을 어길 수 없다. 불변 조건을 컴파일러에 알려 주는 데에는 큰 이점이 있다. 이번에는 반대로 컴파일러가 그 불변 조건을 만족하려면 무엇을 해야 하는지 프로그래머에게 알려 준다. 특히 밑줄을 넣어서 얻는 메시지처럼 컴파일 시점의 오류를 적절히 활용하면 프로그램을 구상하는 과정의 일부를 Lean에 맡기고 다른 문제에 집중할 수 있다.
 
- * _Propositional equality_ must be explicitly proved and explicitly invoked by the programmer. In return, Lean automatically checks that the proofs are valid and that the invocations accomplish the right goal.
+인덱스를 갖는 타입족으로 불변 조건을 표현할 때는 어려움도 있다. 첫째, 불변 조건마다 별도의 데이터 타입과 그 타입을 지원하는 라이브러리가 필요하다. {anchorName otherEx}`List.zip`과 {anchorName VectZip}`Vect.zip`을 서로 바꿔 쓸 수 없는 것처럼 코드가 중복될 수 있다. 둘째, 타입족을 편리하게 쓰려면 타입 안에 등장하는 함수의 재귀 구조와 타입 검사를 받는 프로그램의 재귀 구조가 맞아떨어져야 한다. 필요한 지점에서 두 구조가 맞물리도록 설계하는 것이 관건이다. 맞지 않는 부분을 등식의 증명으로 메울 수는 있지만 쉽지 않고 프로그램 곳곳에 뜻을 짐작하기 어려운 정당화가 들어간다. 셋째, 타입 검사 중에 큰 값을 대상으로 복잡한 코드를 실행하면 컴파일이 느려질 수 있다. 복잡한 프로그램에서는 이런 지연을 피하려고 별도의 기법이 필요할 수 있다.
 
-The two notions of equality represent a division of labor between programmers and Lean itself.
-Definitional equality is simple, but automatic, while propositional equality is manual, but expressive.
-Propositional equality can be used to unstick otherwise-stuck programs in types.
+# 정의적 등식과 명제적 등식
+%%%
+tag := "Functional-Programming-in-Lean--Programming-with-Dependent-Types--Summary--Definitional-and-Propositional-Equality"
+%%%
 
-However, the frequent use of propositional equality to unstick type-level computation is typically a code smell.
-It typically means that coincidences were not well-engineered, and it's usually a better idea to either redesign the types and indices or to use a different technique to enforce the needed invariants.
-When propositional equality is instead used to prove that a program meets a specification, or as part of a subtype, there is less reason to be suspicious.
+Lean의 타입 검사기는 때때로 두 타입을 서로 바꿔 쓸 수 있는지 확인해야 한다. 타입 안에 임의의 프로그램이 들어갈 수 있으므로 임의의 두 프로그램이 같은지도 검사할 수 있어야 한다. 하지만 아무 두 프로그램이나 일반적인 수학적 의미에서 같은지 판정하는 효율적인 알고리즘은 없다. Lean은 이 문제를 다루기 위해 두 종류의 등식을 쓴다.
+
+ * _정의적 등식_은 수학적으로 같은 경우 중 일부만을 포착한다. 본질적으로는 계산과 바인딩된 변수의 이름 변경을 허용한 뒤 구문 표현이 같은지 확인한다. 정의적 등식이 필요한 곳에서는 Lean이 자동으로 검사한다.
+
+ * _명제적 등식_은 프로그래머가 명시적으로 증명하고 명시적으로 적용해야 한다. 그 대신 Lean이 증명이 올바른지, 적용한 결과가 원하는 목표에 맞는지 자동으로 검사한다.
+
+두 등식은 프로그래머와 Lean 사이의 분업을 나타낸다. 정의적 등식은 단순하지만 자동이고, 명제적 등식은 직접 사용해야 하지만 표현력이 높다. 타입 안의 프로그램에서 계산이 막히면 명제적 등식으로 다시 진행시킬 수 있다.
+
+다만 타입 수준 계산이 막힐 때마다 명제적 등식을 써야 한다면 보통 설계를 돌아볼 필요가 있다. 대개는 필요한 곳에서 계산 결과가 자연스럽게 맞아떨어지지 않는다는 신호다. 타입과 인덱스를 다시 설계하거나 필요한 불변 조건을 보장하는 다른 기법을 쓰는 편이 낫다. 프로그램이 명세를 만족함을 증명하거나 서브타입을 구성하는 데 명제적 등식을 쓰는 경우라면 그런 우려는 적다.
