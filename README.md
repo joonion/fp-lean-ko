@@ -15,7 +15,8 @@
 ## 한국어 번역판
 
 - 번역자: [주니온 (@joonion)](https://github.com/joonion)
-- 번역서: https://books.joonion.com/fp-lean-ko
+- 번역서: https://fp-lean-ko.joonion.com/
+- 단축 주소: https://joonion.com/fp-lean-ko
 - 번역본 저장소: https://github.com/joonion/fp-lean-ko
 
 ## 저작권 및 라이선스

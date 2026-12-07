@@ -27,7 +27,7 @@ Lean 4 자체를 더 자세히 알아보려면 다음 자료가 도움이 된다
  * [The Lean 4 Manual](https://lean-lang.org/doc/reference/latest/)은 Lean 언어와 그 기능을 상세히 설명하는 참고서다.
  * [How To Prove It With Lean](https://djvelleman.github.io/HTPIwL/)은 종이와 연필로 수학 증명을 작성하는 법을 가르치는 정평 있는 교재 [_How To Prove It_](https://www.cambridge.org/highereducation/books/how-to-prove-it/6D2965D625C6836CD4A785A2C843B3DA)와 함께 쓸 수 있는 Lean 보조 교재다.
  * [Metaprogramming in Lean 4](https://github.com/arthurpaulino/lean4-metaprogramming-book)는 중위 연산자와 표기법부터 매크로, 사용자 정의 택틱, Lean 안에 별도 언어를 구현하는 방법까지 Lean을 확장하는 여러 기법을 소개한다.
- * 재귀에 관한 농담을 좋아하는 독자라면 [Lean 함수형 프로그래밍](https://books.joonion.com/fp-lean-ko/)도 재미있게 읽을 수 있을 것이다.
+ * 재귀에 관한 농담을 좋아하는 독자라면 [Lean 함수형 프로그래밍](https://fp-lean-ko.joonion.com/)도 재미있게 읽을 수 있을 것이다.
 
 그래도 Lean을 계속 배우는 가장 좋은 방법은 직접 코드를 읽고 작성하다 막히는 대목에서 문서를 찾아보는 것이다. [Lean Zulip](https://leanprover.zulipchat.com/)은 다른 Lean 사용자를 만나 도움을 청하거나 다른 사람을 도와주기 좋은 곳이다.
 
