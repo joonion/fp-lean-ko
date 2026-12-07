@@ -10,19 +10,15 @@ open FPLean
 set_option verso.exampleProject "../examples"
 set_option verso.exampleModule "Examples.FunctorApplicativeMonad"
 
-#doc (Manual) "Applicative Functors" =>
+#doc (Manual) "애플리커티브 펑터" =>
 %%%
+file := "Applicative-Functors"
 tag := "applicative"
 %%%
 
-An _applicative functor_ is a functor that has two additional operations available: {anchorName ApplicativeOption}`pure` and {anchorName ApplicativeOption}`seq`.
-{anchorName ApplicativeOption}`pure` is the same operator used in {anchorName ApplicativeLaws}`Monad`, because {anchorName ApplicativeLaws}`Monad` in fact inherits from {anchorName ApplicativeOption}`Applicative`.
-{anchorName ApplicativeOption}`seq` is much like {anchorName FunctorNames}`map`: it allows a function to be used in order to transform the contents of a datatype.
-However, with {anchorName ApplicativeOption}`seq`, the function is itself contained in the datatype: {anchorTerm seqType}`f (α → β) → (Unit → f α) → f β`.
-Having the function under the type {anchorName seqType}`f` allows the {anchorName ApplicativeOption}`Applicative` instance to control how the function is applied, while {anchorName FunctorNames}`Functor.map` unconditionally applies a function.
-The second argument has a type that begins with {anchorTerm seqType}`Unit →` to allow the definition of {anchorName ApplicativeOption}`seq` to short-circuit in cases where the function will never be applied.
+_애플리커티브 펑터_는 {anchorName ApplicativeOption}`pure`와 {anchorName ApplicativeOption}`seq`이라는 연산을 추가로 제공하는 펑터다. {anchorName ApplicativeOption}`pure`는 {anchorName ApplicativeLaws}`Monad`에서 쓰는 연산과 같다. 실제로 {anchorName ApplicativeLaws}`Monad`가 {anchorName ApplicativeOption}`Applicative`를 상속하기 때문이다. {anchorName ApplicativeOption}`seq`는 {anchorName FunctorNames}`map`과 마찬가지로 함수를 써서 데이터 타입 안의 값을 변환한다. 다만 {anchorName ApplicativeOption}`seq`에서는 함수 자체도 그 데이터 타입에 들어 있다. 타입을 보면 {anchorTerm seqType}`f (α → β) → (Unit → f α) → f β`이다. 함수가 타입 {anchorName seqType}`f` 안에 있으므로 {anchorName ApplicativeOption}`Applicative` 인스턴스는 함수를 어떻게 적용할지 결정할 수 있다. 이에 비해 {anchorName FunctorNames}`Functor.map`은 함수를 무조건 적용한다. 두 번째 인수의 타입이 {anchorTerm seqType}`Unit →`로 시작하는 이유는 함수를 적용할 일이 없을 때 {anchorName ApplicativeOption}`seq`가 그 자리에서 계산을 끝낼 수 있게 하기 위해서다.
 
-The value of this short-circuiting behavior can be seen in the instance of {anchorTerm ApplicativeOption}`Applicative Option`:
+이렇게 계산을 일찍 끝낼 수 있으면 어떤 점이 좋은지 {anchorTerm ApplicativeOption}`Applicative Option` 인스턴스를 보면 알 수 있다.
 
 ```anchor ApplicativeOption
 instance : Applicative Option where
@@ -32,8 +28,7 @@ instance : Applicative Option where
     | none => none
     | some g => g <$> x ()
 ```
-In this case, if there is no function for {anchorName ApplicativeOption}`seq` to apply, then there is no need to compute its argument, so {anchorName ApplicativeOption}`x` is never called.
-The same consideration informs the instance of {anchorName ApplicativeExcept}`Applicative` for {anchorName ApplicativeExcept}`Except`:
+여기서는 {anchorName ApplicativeOption}`seq`가 적용할 함수가 없으면 인수도 계산할 필요가 없으므로 {anchorName ApplicativeOption}`x`를 아예 호출하지 않는다. {anchorName ApplicativeExcept}`Except`의 {anchorName ApplicativeExcept}`Applicative` 인스턴스도 같은 원리로 동작한다.
 
 ```anchor ApplicativeExcept
 instance : Applicative (Except ε) where
@@ -43,50 +38,33 @@ instance : Applicative (Except ε) where
     | .error e => .error e
     | .ok g => g <$> x ()
 ```
-This short-circuiting behavior depends only on the {anchorName AlternativeOption}`Option` or {anchorName ApplicativeExcept}`Except` structures that _surround_ the function, rather than on the function itself.
+계산을 일찍 끝낼지는 함수 자체가 아니라 함수를 _둘러싼_ {anchorName AlternativeOption}`Option`이나 {anchorName ApplicativeExcept}`Except`의 구조만 보고 결정한다.
 
-Monads can be seen as a way of capturing the notion of sequentially executing statements into a pure functional language.
-The result of one statement can affect which further statements run.
-This can be seen in the type of {anchorName bindType}`bind`: {anchorTerm bindType}`m α → (α → m β) → m β`.
-The first statement's resulting value is an input into a function that computes the next statement to execute.
-Successive uses of {anchorName bindType}`bind` are like a sequence of statements in an imperative programming language, and {anchorName bindType}`bind` is powerful enough to implement control structures like conditionals and loops.
+모나드는 문장을 차례로 실행한다는 개념을 순수 함수형 언어에서 표현하는 방법으로 볼 수 있다. 한 문장의 결과에 따라 뒤에서 실행할 문장이 달라질 수 있다. {anchorName bindType}`bind`의 타입 {anchorTerm bindType}`m α → (α → m β) → m β`에 그 특징이 드러난다. 첫 문장의 결과값이 다음에 실행할 문장을 계산하는 함수의 입력이 된다. {anchorName bindType}`bind`를 잇달아 쓰면 명령형 언어에서 문장을 차례로 실행하는 것과 비슷하다. {anchorName bindType}`bind`만으로도 조건문이나 반복문 같은 제어 구조를 구현할 수 있다.
 
-Following this analogy, {anchorName ApplicativeId}`Applicative` captures function application in a language that has side effects.
-The arguments to a function in languages like Kotlin or C# are evaluated from left to right.
-Side effects performed by earlier arguments occur before those performed by later arguments.
-A function is not powerful enough to implement custom short-circuiting operators that depend on the specific _value_ of an argument, however.
+이 비유를 이어 가면 {anchorName ApplicativeId}`Applicative`는 부수 효과가 있는 언어에서의 함수 적용에 해당한다. Kotlin이나 C#에서는 함수의 인수를 왼쪽에서 오른쪽으로 평가한다. 앞선 인수의 부수 효과도 뒤따르는 인수의 부수 효과보다 먼저 일어난다. 하지만 함수만으로는 인수의 구체적인 _값_에 따라 나머지 인수의 평가를 건너뛰는 연산자를 직접 정의할 수 없다.
 
-Typically, {anchorName ApplicativeExtendsFunctorOne}`seq` is not invoked directly.
-Instead, the operator {lit}`<*>` is used.
-This operator wraps its second argument in {lit}`fun () => ...`, simplifying the call site.
-In other words, {anchorTerm seqSugar}`E1 <*> E2` is syntactic sugar for {anchorTerm seqSugar}`Seq.seq E1 (fun () => E2)`.
+보통은 {anchorName ApplicativeExtendsFunctorOne}`seq`를 직접 호출하지 않고 {lit}`<*>` 연산자를 쓴다. 이 연산자가 두 번째 인수를 {lit}`fun () => ...`로 감싸 주므로 호출하는 코드가 간결해진다. 즉 {anchorTerm seqSugar}`E1 <*> E2`는 {anchorTerm seqSugar}`Seq.seq E1 (fun () => E2)`를 짧게 쓴 구문이다.
 
 
-The key feature that allows {anchorName ApplicativeExtendsFunctorOne}`seq` to be used with multiple arguments is that a multiple-argument Lean function is really a single-argument function that returns another function that's waiting for the rest of the arguments.
-In other words, if the first argument to {anchorName ApplicativeExtendsFunctorOne}`seq` is awaiting multiple arguments, then the result of the {anchorName ApplicativeExtendsFunctorOne}`seq` will be awaiting the rest.
-For example, {anchorTerm somePlus}`some Plus.plus` can have the type {anchorTerm somePlus}`Option (Nat → Nat → Nat)`.
-Providing one argument, {anchorTerm somePlusFour}`some Plus.plus <*> some 4`, results in the type {anchorTerm somePlusFour}`Option (Nat → Nat)`.
-This can itself be used with {anchorName ApplicativeExtendsFunctorOne}`seq`, so {anchorTerm somePlusFourSeven}`some Plus.plus <*> some 4 <*> some 7` has the type {anchorTerm somePlusFourSeven}`Option Nat`.
+{anchorName ApplicativeExtendsFunctorOne}`seq`에 인수를 여러 개 넘길 수 있는 것은 Lean에서 인수가 여럿인 함수가 실제로는 인수 하나를 받아 나머지 인수를 기다리는 함수를 반환하기 때문이다. 즉 {anchorName ApplicativeExtendsFunctorOne}`seq`의 첫 번째 인수 안에 여러 인수를 기다리는 함수가 들어 있다면 {anchorName ApplicativeExtendsFunctorOne}`seq`의 결과 안에는 나머지 인수를 기다리는 함수가 들어 있다. 예를 들어 {anchorTerm somePlus}`some Plus.plus`의 타입은 {anchorTerm somePlus}`Option (Nat → Nat → Nat)`일 수 있다. 인수를 하나 넘긴 {anchorTerm somePlusFour}`some Plus.plus <*> some 4`의 타입은 {anchorTerm somePlusFour}`Option (Nat → Nat)`이다. 이 결과에 다시 {anchorName ApplicativeExtendsFunctorOne}`seq`를 쓸 수 있으므로 {anchorTerm somePlusFourSeven}`some Plus.plus <*> some 4 <*> some 7`의 타입은 {anchorTerm somePlusFourSeven}`Option Nat`이다.
 
-Not every functor is applicative.
-{anchorName Pair}`Pair` is like the built-in product type {anchorName names}`Prod`:
+모든 펑터가 애플리커티브 펑터인 것은 아니다. 다음 {anchorName Pair}`Pair`는 내장 곱 타입 {anchorName names}`Prod`와 비슷하다.
 
 ```anchor Pair
 structure Pair (α β : Type) : Type where
   first : α
   second : β
 ```
-Like {anchorName ApplicativeExcept}`Except`, {anchorTerm PairType}`Pair` has type {anchorTerm PairType}`Type → Type → Type`.
-This means that {anchorTerm FunctorPair}`Pair α` has type {anchorTerm PairType}`Type → Type`, and a {anchorName FunctorPair}`Functor` instance is possible:
+{anchorName ApplicativeExcept}`Except`처럼 {anchorTerm PairType}`Pair`의 타입은 {anchorTerm PairType}`Type → Type → Type`이다. 따라서 {anchorTerm FunctorPair}`Pair α`의 타입은 {anchorTerm PairType}`Type → Type`이고, 다음과 같이 {anchorName FunctorPair}`Functor` 인스턴스를 정의할 수 있다.
 
 ```anchor FunctorPair
 instance : Functor (Pair α) where
   map f x := ⟨x.first, f x.second⟩
 ```
-This instance obeys the {anchorName FunctorPair}`Functor` contract.
+이 인스턴스는 {anchorName FunctorPair}`Functor` 법칙을 만족한다.
 
-The two properties to check are that {anchorEvalStep checkPairMapId 0}`id <$> Pair.mk x y`{lit}` = `{anchorEvalStep checkPairMapId 2}`Pair.mk x y` and that {anchorEvalStep checkPairMapComp1 0}`f <$> g <$> Pair.mk x y`{lit}` = `{anchorEvalStep checkPairMapComp2 0}`(f ∘ g) <$> Pair.mk x y`.
-The first property can be checked by just stepping through the evaluation of the left side, and noticing that it evaluates to the right side:
+확인할 성질은 {anchorEvalStep checkPairMapId 0}`id <$> Pair.mk x y`{lit}` = `{anchorEvalStep checkPairMapId 2}`Pair.mk x y`와 {anchorEvalStep checkPairMapComp1 0}`f <$> g <$> Pair.mk x y`{lit}` = `{anchorEvalStep checkPairMapComp2 0}`(f ∘ g) <$> Pair.mk x y`이다. 첫 번째 등식은 좌변을 한 단계씩 평가해 우변이 나오는지 보면 된다.
 ```anchorEvalSteps checkPairMapId
 id <$> Pair.mk x y
 ===>
@@ -94,7 +72,7 @@ Pair.mk x (id y)
 ===>
 Pair.mk x y
 ```
-The second can be checked by stepping through both sides, and noting that they yield the same result:
+두 번째 등식은 양변을 각각 한 단계씩 평가해 같은 결과가 나오는지 확인하면 된다.
 ```anchorEvalSteps checkPairMapComp1
 f <$> g <$> Pair.mk x y
 ===>
@@ -110,8 +88,7 @@ Pair.mk x ((f ∘ g) y)
 Pair.mk x (f (g y))
 ```
 
-Attempting to define an {anchorName ApplicativeExcept}`Applicative` instance, however, does not work so well.
-It will require a definition of {anchorName Pairpure (show := pure)}`Pair.pure`:
+그런데 {anchorName ApplicativeExcept}`Applicative` 인스턴스는 이렇게 쉽게 정의할 수 없다. 우선 {anchorName Pairpure (show := pure)}`Pair.pure`를 정의해야 한다.
 ```anchor Pairpure
 def Pair.pure (x : β) : Pair α β := _
 ```
@@ -122,7 +99,7 @@ context:
 x : β
 ⊢ Pair α β
 ```
-There is a value with type {anchorName Pairpure2}`β` in scope (namely {anchorName Pairpure2}`x`), and the error message from the underscore suggests that the next step is to use the constructor {anchorName Pairpure2}`Pair.mk`:
+현재 범위에는 {anchorName Pairpure2}`β` 타입의 값 {anchorName Pairpure2}`x`가 있다. 밑줄에 표시된 오류 메시지를 보면 다음 단계로 {anchorName Pairpure2}`Pair.mk` 생성자를 써 볼 만하다.
 ```anchor Pairpure2
 def Pair.pure (x : β) : Pair α β := Pair.mk _ x
 ```
@@ -133,104 +110,75 @@ context:
 x : β
 ⊢ α
 ```
-Unfortunately, there is no {anchorName Pairpure2}`α` available.
-Because {anchorName Pairpure2 (show := pure)}`Pair.pure` would need to work for _all possible types_ {anchorName Pairpure2}`α` to define an instance of {anchorTerm ApplicativePair}`Applicative (Pair α)`, this is impossible.
-After all, a caller could choose {anchorName Pairpure2}`α` to be {anchorName ApplicativePair}`Empty`, which has no values at all.
+문제는 {anchorName Pairpure2}`α` 타입의 값이 없다는 것이다. {anchorTerm ApplicativePair}`Applicative (Pair α)` 인스턴스를 정의하려면 {anchorName Pairpure2 (show := pure)}`Pair.pure`가 _가능한 모든 타입_ {anchorName Pairpure2}`α`에 대해 동작해야 하므로 이 정의는 불가능하다. 호출하는 쪽에서 {anchorName Pairpure2}`α`로 값이 하나도 없는 {anchorName ApplicativePair}`Empty`를 고를 수도 있기 때문이다.
 
-# A Non-Monadic Applicative
+# 모나드가 아닌 애플리커티브 펑터
 %%%
 tag := "validate"
 %%%
 
-When validating user input to a form, it's generally considered to be best to provide many errors at once, rather than one error at a time.
-This allows the user to have an overview of what is needed to please the computer, rather than feeling badgered as they correct the errors field by field.
+양식에 입력한 값을 검사할 때는 오류를 한 번에 하나씩 알리기보다 여러 개를 한꺼번에 알려 주는 편이 좋다. 그래야 사용자가 필드 하나를 고칠 때마다 또 다른 오류에 시달리지 않고, 컴퓨터가 요구하는 조건을 한눈에 파악할 수 있다.
 
-Ideally, validating user input will be visible in the type of the function that's doing the validating.
-It should return a datatype that is specific—checking that a text box contains a number should return an actual numeric type, for instance.
-A validation routine could throw an exception when the input does not pass validation.
-Exceptions have a major drawback, however: they terminate the program at the first error, making it impossible to accumulate a list of errors.
+어떤 함수가 사용자 입력을 검증한다는 사실은 그 함수의 타입에 드러나는 것이 바람직하다. 반환 타입도 구체적이어야 한다. 예를 들어 텍스트 상자에 수가 들어 있는지 검사했다면 실제로 수 타입의 값을 반환해야 한다. 입력이 검증을 통과하지 못했을 때 예외를 던질 수도 있다. 다만 예외에는 큰 단점이 있다. 첫 오류에서 프로그램이 끝나므로 여러 오류를 모아 목록으로 만들 수 없다.
 
-On the other hand, the common design pattern of accumulating a list of errors and then failing when it is non-empty is also problematic.
-A long nested sequences of {kw}`if` statements that validate each sub-section of the input data is hard to maintain, and it's easy to lose track of an error message or two.
-Ideally, validation can be performed using an API that enables a new value to be returned yet automatically tracks and accumulates error messages.
+오류 목록을 모았다가 목록이 비어 있지 않으면 실패를 반환하는 흔한 설계에도 문제가 있다. 입력 데이터의 각 부분을 검사하는 {kw}`if` 문을 길게 중첩하면 유지하기 어렵고 오류 메시지 한두 개쯤 빠뜨리기도 쉽다. 검증을 거친 새 값을 반환하면서 오류 메시지를 자동으로 추적해 모아 주는 API가 있다면 좋을 것이다.
 
-An applicative functor called {anchorName Validate}`Validate` provides one way to implement this style of API.
-Like the {anchorName ApplicativeExcept}`Except` monad, {anchorName Validate}`Validate` allows a new value to be constructed that characterizes the validated data accurately.
-Unlike {anchorName ApplicativeExcept}`Except`, it allows multiple errors to be accumulated, without a risk of forgetting to check whether the list is empty.
+{anchorName Validate}`Validate`라는 애플리커티브 펑터로 이런 API를 구현할 수 있다. {anchorName ApplicativeExcept}`Except` 모나드처럼 {anchorName Validate}`Validate`로도 검증한 데이터의 특성을 정확하게 나타내는 새 값을 만들 수 있다. 여기에 더해 {anchorName ApplicativeExcept}`Except`와 달리 여러 오류를 모을 수 있고, 오류 목록이 비었는지 확인하는 일을 빠뜨릴 염려도 없다.
 
-## User Input
+## 사용자 입력
 %%%
 tag := "user-input"
 %%%
-As an example of user input, take the following structure:
+사용자 입력을 나타내는 예로 다음 구조체를 살펴보자.
 
 ```anchor RawInput
 structure RawInput where
   name : String
   birthYear : String
 ```
-The business logic to be implemented is the following:
- 1. The name may not be empty
- 2. The birth year must be numeric and non-negative
- 3. The birth year must be greater than 1900, and less than or equal to the year in which the form is validated
+구현할 업무 규칙은 다음과 같다.
+ 1. 이름은 비어 있으면 안 된다.
+ 2. 출생 연도는 음이 아닌 수여야 한다.
+ 3. 출생 연도는 1900년보다 뒤여야 하고 양식을 검증하는 해를 넘을 수 없다.
 
-Representing these as a datatype will require a new feature, called _subtypes_.
-With this tool in hand, a validation framework can be written that uses an applicative functor to track errors, and these rules can be implemented in the framework.
+이 조건을 데이터 타입으로 표현하려면 _서브타입_(subtype)이라는 기능이 하나 더 필요하다. 이 도구를 갖추면 애플리커티브 펑터로 오류를 추적하는 검증 체계를 작성하고 그 안에서 각 규칙을 구현할 수 있다.
 
-## Subtypes
+## 서브타입
 %%%
 tag := "subtypes"
 %%%
 
-Representing these conditions is easiest with one additional Lean type, called {anchorName Subtype}`Subtype`:
+이 조건들은 Lean의 {anchorName Subtype}`Subtype`이라는 타입을 쓰면 쉽게 나타낼 수 있다.
 
 ```anchor Subtype
 structure Subtype {α : Type} (p : α → Prop) where
   val : α
   property : p val
 ```
-This structure has two type parameters: an implicit parameter that is the type of data {anchorName Subtype}`α`, and an explicit parameter {anchorName Subtype}`p` that is a predicate over {anchorName Subtype}`α`.
-A _predicate_ is a logical statement with a variable in it that can be replaced with a value to yield an actual statement, like the {ref "overloading-indexing"}[parameter to {moduleName}`GetElem`] that describes what it means for an index to be in bounds for a lookup.
-In the case of {anchorName Subtype}`Subtype`, the predicate slices out some subset of the values of {anchorName Subtype}`α` for which the predicate holds.
-The structure's two fields are, respectively, a value from {anchorName Subtype}`α` and evidence that the value satisfies the predicate {anchorName Subtype}`p`.
-Lean has special syntax for {anchorName Subtype}`Subtype`.
-If {anchorName Subtype}`p` has type {anchorTerm Subtype}`α → Prop`, then the type {anchorTerm subtypeSugarIn}`Subtype p` can also be written {anchorTerm subtypeSugar}`{x : α // p x}`, or even {anchorTerm subtypeSugar2}`{x // p x}` when the type {anchorName Subtype}`α` can be inferred automatically.
+이 구조체에는 타입 매개변수가 두 개 있다. 데이터의 타입 {anchorName Subtype}`α`는 암시적 매개변수이고 {anchorName Subtype}`α`에 대한 술어 {anchorName Subtype}`p`는 명시적 매개변수다. _술어_는 변수가 들어 있는 논리식으로, 변수 자리에 값을 넣으면 하나의 명제가 된다. 인덱스가 조회 범위 안에 있다는 것이 무슨 뜻인지 정하는 {ref "overloading-indexing"}[{moduleName}`GetElem`의 매개변수]가 그 예다. {anchorName Subtype}`Subtype`에서 술어는 {anchorName Subtype}`α`의 값 중 그 술어가 성립하는 값만 골라낸다. 구조체의 첫 필드는 {anchorName Subtype}`α` 타입의 값이고, 둘째 필드는 그 값이 술어 {anchorName Subtype}`p`를 만족한다는 증거다. Lean에는 {anchorName Subtype}`Subtype`를 위한 전용 구문이 있다. {anchorName Subtype}`p`의 타입이 {anchorTerm Subtype}`α → Prop`이면 타입 {anchorTerm subtypeSugarIn}`Subtype p`를 {anchorTerm subtypeSugar}`{x : α // p x}`로 쓸 수 있다. 타입 {anchorName Subtype}`α`를 자동으로 추론할 수 있을 때는 {anchorTerm subtypeSugar2}`{x // p x}`로 줄여도 된다.
 
-{ref "positive-numbers"}[Representing positive numbers as inductive types] is clear and easy to program with.
-However, it has a key disadvantage.
-While {anchorName names}`Nat` and {anchorName names}`Int` have the structure of ordinary inductive types from the perspective of Lean programs, the compiler treats them specially and uses fast arbitrary-precision number libraries to implement them.
-This is not the case for additional user-defined types.
-However, a subtype of {anchorName names}`Nat` that restricts it to non-zero numbers allows the new type to use the efficient representation while still ruling out zero at compile time:
+{ref "positive-numbers"}[귀납적 타입으로 양수를 표현하는 방법]은 명확하고 프로그래밍하기도 쉽지만 중요한 단점이 있다. Lean 프로그램에서 보면 {anchorName names}`Nat`와 {anchorName names}`Int`는 보통의 귀납적 타입처럼 생겼지만 컴파일러는 이들을 특별하게 취급해 빠른 임의 정밀도 수치 연산 라이브러리로 구현한다. 사용자가 추가로 정의한 타입에는 이런 처리가 적용되지 않는다. 하지만 {anchorName names}`Nat`에서 0을 제외한 서브타입을 쓰면 컴파일 시점에 0을 배제하면서도 효율적인 표현을 그대로 쓸 수 있다.
 
 ```anchor FastPos
 def FastPos : Type := {x : Nat // x > 0}
 ```
 
-The smallest fast positive number is still one.
-Now, instead of being a constructor of an inductive type, it's an instance of a structure that's constructed with angle brackets.
-The first argument is the underlying {anchorName FastPos}`Nat`, and the second argument is the evidence that said {anchorName FastPos}`Nat` is greater than zero:
+이 빠른 양수 타입에서도 가장 작은 수는 1이다. 이제는 귀납적 타입의 생성자 대신 꺾쇠괄호로 구조체 값을 만든다. 첫 번째 인수는 바탕이 되는 {anchorName FastPos}`Nat` 값이고, 두 번째 인수는 그 {anchorName FastPos}`Nat` 값이 0보다 크다는 증거다.
 
 ```anchor one
 def one : FastPos := ⟨1, by decide⟩
 ```
-The proposition {anchorTerm onep}`1 > 0` is decidable, so the {tactic}`decide` tactic produces the necessary evidence.
-The {anchorName OfNatFastPos}`OfNat` instance is very much like that for {anchorName Pos (module:=Examples.Classes)}`Pos`, except it uses a short tactic proof to provide evidence that {lit}`n + 1 > 0`:
+명제 {anchorTerm onep}`1 > 0`은 결정 가능하므로 {tactic}`decide` 택틱으로 필요한 증거를 만들 수 있다. {anchorName OfNatFastPos}`OfNat` 인스턴스는 {anchorName Pos (module:=Examples.Classes)}`Pos`의 인스턴스와 무척 비슷하지만, 짧은 택틱 증명으로 {lit}`n + 1 > 0`의 증거를 제공한다.
 
 ```anchor OfNatFastPos
 instance : OfNat FastPos (n + 1) where
   ofNat := ⟨n + 1, by simp⟩
 ```
-Here, {tactic}`simp` is needed because {tactic}`decide` requires concrete values, but the proposition in question is {anchorTerm OfNatFastPosp}`n + 1 > 0`.
+여기서 {tactic}`simp`를 쓰는 이유는 {tactic}`decide`에는 구체적인 값이 필요한데 증명할 명제가 {anchorTerm OfNatFastPosp}`n + 1 > 0`이기 때문이다.
 
-Subtypes are a two-edged sword.
-They allow efficient representation of validation rules, but they transfer the burden of maintaining these rules to the users of the library, who have to _prove_ that they are not violating important invariants.
-Generally, it's a good idea to use them internally to a library, providing an API to users that automatically ensures that all invariants are satisfied, with any necessary proofs being internal to the library.
+서브타입은 양날의 검이다. 검증 규칙을 효율적으로 표현할 수 있지만 그 규칙을 지킬 책임이 라이브러리 사용자에게 넘어간다. 사용자가 중요한 불변 조건을 어기지 않는다는 것을 _증명_해야 하는 것이다. 보통은 라이브러리 내부에서 서브타입을 쓰고 필요한 증명도 내부에서 처리하는 편이 좋다. 사용자에게는 모든 불변 조건을 자동으로 보장하는 API를 제공한다.
 
-Checking whether a value of type {anchorName NatFastPosRemarks}`α` is in the subtype {anchorTerm NatFastPosRemarks}`{x : α // p x}` usually requires that the proposition {anchorTerm NatFastPosRemarks}`p x` be decidable.
-The {ref "equality-and-ordering"}[section on equality and ordering classes] describes how decidable propositions can be used with {kw}`if`.
-When {kw}`if` is used with a decidable proposition, a name can be provided.
-In the {kw}`then` branch, the name is bound to evidence that the proposition is true, and in the {kw}`else` branch, it is bound to evidence that the proposition is false.
-This comes in handy when checking whether a given {anchorName NatFastPos}`Nat` is positive:
+{anchorName NatFastPosRemarks}`α` 타입의 값이 서브타입 {anchorTerm NatFastPosRemarks}`{x : α // p x}`에 속하는지 검사하려면 보통 명제 {anchorTerm NatFastPosRemarks}`p x`가 결정 가능해야 한다. {ref "equality-and-ordering"}[동등성과 순서를 다룬 절]에서 결정 가능한 명제를 {kw}`if`와 함께 쓰는 방법을 살펴보았다. {kw}`if`에 결정 가능한 명제를 쓸 때는 이름도 붙일 수 있다. {kw}`then` 분기에서는 그 이름이 명제가 참이라는 증거에 바인딩되고, {kw}`else` 분기에서는 거짓이라는 증거에 바인딩된다. 주어진 {anchorName NatFastPos}`Nat` 값이 양수인지 검사할 때 이 기능이 유용하다.
 
 ```anchor NatFastPos
 def Nat.asFastPos? (n : Nat) : Option FastPos :=
@@ -238,18 +186,18 @@ def Nat.asFastPos? (n : Nat) : Option FastPos :=
     some ⟨n, h⟩
   else none
 ```
-In the {kw}`then` branch, {anchorName NatFastPos}`h` is bound to evidence that {anchorTerm NatFastPos}`n > 0`, and this evidence can be used as the second argument to {anchorName Subtype}`Subtype`'s constructor.
+{kw}`then` 분기에서 {anchorName NatFastPos}`h`는 {anchorTerm NatFastPos}`n > 0`의 증거에 바인딩되므로 이 증거를 {anchorName Subtype}`Subtype` 생성자의 두 번째 인수로 쓸 수 있다.
 
 
-## Validated Input
+## 검증을 거친 입력
 %%%
 tag := "validated-input"
 %%%
 
-The validated user input is a structure that expresses the business logic using multiple techniques:
- * The structure type itself encodes the year in which it was checked for validity, so that {anchorTerm CheckedInputEx}`CheckedInput 2019` is not the same type as {anchorTerm CheckedInputEx}`CheckedInput 2020`
- * The birth year is represented as a {anchorName CheckedInput}`Nat` rather than a {anchorName CheckedInput}`String`
- * Subtypes are used to constrain the allowed values in the name and birth year fields
+검증을 거친 사용자 입력은 여러 기법을 써서 업무 규칙을 표현하는 구조체다.
+ * 구조체 타입 자체에 검증한 연도를 기록한다. 따라서 {anchorTerm CheckedInputEx}`CheckedInput 2019`와 {anchorTerm CheckedInputEx}`CheckedInput 2020`은 다른 타입이다.
+ * 출생 연도는 {anchorName CheckedInput}`String` 대신 {anchorName CheckedInput}`Nat`로 표현한다.
+ * 이름과 출생 연도 필드에 허용할 값은 서브타입으로 제한한다.
 
 ```anchor CheckedInput
 structure CheckedInput (thisYear : Nat) : Type where
@@ -258,19 +206,16 @@ structure CheckedInput (thisYear : Nat) : Type where
 ```
 
 :::paragraph
-An input validator should take the current year and a {anchorName RawInput}`RawInput` as arguments, returning either a checked input or at least one validation failure.
-This is represented by the {anchorName Validate}`Validate` type:
+입력 검증기는 현재 연도와 {anchorName RawInput}`RawInput` 값을 인수로 받아, 검증한 입력이나 하나 이상의 검증 오류를 반환해야 한다. 이를 {anchorName Validate}`Validate` 타입으로 나타낸다.
 ```anchor Validate
 inductive Validate (ε α : Type) : Type where
   | ok : α → Validate ε α
   | errors : NonEmptyList ε → Validate ε α
 ```
-It looks very much like {anchorName ApplicativeExcept}`Except`.
-The only difference is that the {anchorName Validate}`errors` constructor may contain more than one failure.
+{anchorName ApplicativeExcept}`Except`와 무척 비슷하다. 유일한 차이는 {anchorName Validate}`errors` 생성자가 오류를 여러 개 담을 수 있다는 점이다.
 :::
 
-{anchorName Validate}`Validate` is a functor.
-Mapping a function over it transforms any successful value that might be present, just as in the {anchorName FunctorValidate}`Functor` instance for {anchorName ApplicativeExcept}`Except`:
+{anchorName Validate}`Validate`는 펑터다. 함수를 매핑하면 {anchorName ApplicativeExcept}`Except`의 {anchorName FunctorValidate}`Functor` 인스턴스에서처럼 성공한 값이 있을 때 그 값을 변환한다.
 
 ```anchor FunctorValidate
 instance : Functor (Validate ε) where
@@ -279,7 +224,7 @@ instance : Functor (Validate ε) where
    | .errors errs => .errors errs
 ```
 
-The {anchorName ApplicativeValidate}`Applicative` instance for {anchorName ApplicativeValidate}`Validate` has an important difference from the instance for {anchorName ApplicativeExcept}`Except`: while the instance for {anchorName ApplicativeExcept}`Except` terminates at the first error encountered, the instance for {anchorName ApplicativeValidate}`Validate` is careful to accumulate all errors from _both_ the function and the argument branches:
+{anchorName ApplicativeValidate}`Validate`의 {anchorName ApplicativeValidate}`Applicative` 인스턴스는 {anchorName ApplicativeExcept}`Except`의 인스턴스와 중요한 차이가 있다. {anchorName ApplicativeExcept}`Except`는 처음 만난 오류에서 계산을 끝내지만 {anchorName ApplicativeValidate}`Validate`는 함수 쪽과 인수 쪽 _양쪽 모두_에서 오류를 빠짐없이 모은다.
 
 ```anchor ApplicativeValidate
 instance : Applicative (Validate ε) where
@@ -294,9 +239,7 @@ instance : Applicative (Validate ε) where
 ```
 
 :::paragraph
-Using {anchorName ApplicativeValidate}`.errors` together with the constructor for {anchorName Validate}`NonEmptyList` is a bit verbose.
-Helpers like {anchorName reportError}`reportError` make code more readable.
-In this application, error reports will consist of field names paired with messages:
+{anchorName ApplicativeValidate}`.errors`와 {anchorName Validate}`NonEmptyList` 생성자를 함께 쓰면 코드가 조금 길어진다. {anchorName reportError}`reportError` 같은 보조 함수를 두면 코드를 더 쉽게 읽을 수 있다. 이 응용 프로그램에서는 필드 이름과 메시지를 쌍으로 묶어 오류를 보고한다.
 
 ```anchor Field
 def Field := String
@@ -308,9 +251,7 @@ def reportError (f : Field) (msg : String) : Validate (Field × String) α :=
 ```
 :::
 
-The {anchorName ApplicativeValidate}`Applicative` instance for {anchorName ApplicativeValidate}`Validate` allows the checking procedures for each field to be written independently and then composed.
-Checking a name consists of ensuring that a string is non-empty, then returning evidence of this fact in the form of a {anchorName Subtype}`Subtype`.
-This uses the evidence-binding version of {kw}`if`:
+{anchorName ApplicativeValidate}`Validate`의 {anchorName ApplicativeValidate}`Applicative` 인스턴스가 있으므로 각 필드를 검사하는 절차를 독립적으로 작성한 다음 조합할 수 있다. 이름을 검사할 때는 문자열이 비어 있지 않은지 확인하고, 그 증거를 {anchorName Subtype}`Subtype`에 담아 반환한다. 여기서는 증거에 이름을 붙이는 {kw}`if` 구문을 쓴다.
 
 ```anchor checkName
 def checkName (name : String) :
@@ -319,12 +260,9 @@ def checkName (name : String) :
     reportError "name" "Required"
   else pure ⟨name, h⟩
 ```
-In the {kw}`then` branch, {anchorName checkName}`h` is bound to evidence that {anchorTerm checkName}`name = ""`, while it is bound to evidence that {lit}`¬name = ""` in the {kw}`else` branch.
+{kw}`then` 분기에서는 {anchorName checkName}`h`가 {anchorTerm checkName}`name = ""`라는 증거에 바인딩되고 {kw}`else` 분기에서는 {lit}`¬name = ""`라는 증거에 바인딩된다.
 
-It's certainly the case that some validation errors make other checks impossible.
-For example, it makes no sense to check whether the birth year field is greater than 1900 if a confused user wrote the word {anchorTerm checkDavidSyzygy}`"syzygy"` instead of a number.
-Checking the allowed range of the number is only meaningful after ensuring that the field in fact contains a number.
-This can be expressed using the function {anchorName ValidateAndThen (show := andThen)}`Validate.andThen`:
+물론 어떤 검사가 실패하면 다른 검사를 할 수 없을 때도 있다. 예를 들어 사용자가 착각해서 출생 연도 필드에 수 대신 {anchorTerm checkDavidSyzygy}`"syzygy"`라는 단어를 썼다면, 그 값이 1900보다 큰지 검사해도 소용이 없다. 허용 범위에 드는지 검사하려면 먼저 필드에 실제로 수가 들어 있는지 확인해야 한다. 이 관계는 {anchorName ValidateAndThen (show := andThen)}`Validate.andThen` 함수로 표현할 수 있다.
 
 ```anchor ValidateAndThen
 def Validate.andThen (val : Validate ε α)
@@ -333,11 +271,9 @@ def Validate.andThen (val : Validate ε α)
   | .errors errs => .errors errs
   | .ok x => next x
 ```
-While this function's type signature makes it suitable to be used as {anchorName bindType}`bind` in a {anchorTerm bindType}`Monad` instance, there are good reasons not to do so.
-They are described {ref "additional-stipulations"}[in the section that describes the {anchorName ApplicativeExcept}`Applicative` contract].
+이 함수는 타입 시그니처만 보면 {anchorTerm bindType}`Monad` 인스턴스의 {anchorName bindType}`bind`로 쓸 수 있지만, 그렇게 하지 않는 데에는 이유가 있다. 그 이유는 {ref "additional-stipulations"}[{anchorName ApplicativeExcept}`Applicative` 법칙을 다루는 절]에서 살펴본다.
 
-To check that the birth year is a number, a built-in function called {anchorTerm CheckedInputEx}`String.Slice.toNat? : String.Slice → Option Nat` is useful.
-It's most user-friendly to eliminate leading and trailing whitespace first using {anchorName CheckedInputEx}`String.trimAscii`:
+출생 연도가 수인지 검사할 때는 {anchorTerm CheckedInputEx}`String.Slice.toNat? : String.Slice → Option Nat`라는 내장 함수가 유용하다. 사용자를 배려하려면 먼저 {anchorName CheckedInputEx}`String.trimAscii`로 앞뒤 공백을 제거하는 편이 좋다.
 
 ```anchor checkYearIsNat
 def checkYearIsNat (year : String) : Validate (Field × String) Nat :=
@@ -347,7 +283,7 @@ def checkYearIsNat (year : String) : Validate (Field × String) Nat :=
 ```
 
 :::paragraph
-To check that the provided year is in the expected range, nested uses of the evidence-providing form of {kw}`if` are in order:
+입력한 연도가 기대한 범위에 속하는지 확인하려면 증거를 제공하는 {kw}`if` 구문을 중첩해서 쓴다.
 
 ```anchor checkBirthYear
 def checkBirthYear (thisYear year : Nat) :
@@ -361,7 +297,7 @@ def checkBirthYear (thisYear year : Nat) :
 :::
 
 :::paragraph
-Finally, these three components can be combined using {anchorTerm checkInput}`<*>`:
+마지막으로 {anchorTerm checkInput}`<*>`를 이용해 세 구성 요소를 조합한다.
 
 ```anchor checkInput
 def checkInput (year : Nat) (input : RawInput) :
@@ -374,7 +310,7 @@ def checkInput (year : Nat) (input : RawInput) :
 :::
 
 :::paragraph
-Testing {anchorName checkDavid1984}`checkInput` shows that it can indeed return multiple pieces of feedback:
+{anchorName checkDavid1984}`checkInput`을 시험해 보면 실제로 여러 문제를 한꺼번에 알려 줄 수 있다.
 ```anchor checkDavid1984
 #eval checkInput 2023 {name := "David", birthYear := "1984"}
 ```
@@ -395,12 +331,4 @@ Validate.errors { head := ("birth year", "Must be digits"), tail := [] }
 ```
 :::
 
-Form validation with {anchorName checkInput}`checkInput` illustrates a key advantage of {anchorName ApplicativeNames}`Applicative` over {anchorName MonadExtends}`Monad`.
-Because {lit}`>>=` provides enough power to modify the rest of the program's execution based on the value from the first step, it _must_ receive a value from the first step to pass on.
-If no value is received (e.g. because an error has occurred), then {lit}`>>=` cannot execute the rest of the program.
-{anchorName Validate}`Validate` demonstrates why it can be useful to run the rest of the program anyway: in cases where the earlier data isn't needed, running the rest of the program can yield useful information (in this case, more validation errors).
-{anchorName ApplicativeNames}`Applicative`'s {lit}`<*>` may run both of its arguments before recombining the results.
-Similarly, {lit}`>>=` forces sequential execution.
-Each step must complete before the next may run.
-This is generally useful, but it makes it impossible to have parallel execution of different threads that naturally emerges from the program's actual data dependencies.
-A more powerful abstraction like {anchorName MonadExtends}`Monad` increases the flexibility that's available to the API consumer, but it decreases the flexibility that is available to the API implementor.
+{anchorName checkInput}`checkInput`으로 양식을 검증하는 예에서 {anchorName ApplicativeNames}`Applicative`가 {anchorName MonadExtends}`Monad`보다 유리한 이유 하나를 알 수 있다. {lit}`>>=`는 첫 단계의 값에 따라 나머지 프로그램의 실행을 바꿀 수 있다. 따라서 다음 단계에 전달하려면 첫 단계에서 값을 _반드시_ 받아야 한다. 오류가 발생하는 등 값을 받지 못하면 {lit}`>>=`는 나머지 프로그램을 실행할 수 없다. {anchorName Validate}`Validate`는 그래도 나머지 프로그램을 실행하는 일이 왜 유용한지 보여 준다. 앞에서 얻은 데이터가 필요하지 않은 경우에는 뒤의 코드를 실행해 유용한 정보, 여기서는 추가 검증 오류를 얻을 수 있다. {anchorName ApplicativeNames}`Applicative`의 {lit}`<*>`는 두 인수를 모두 실행한 뒤 결과를 조합할 수 있다. 마찬가지로 {lit}`>>=`는 순차 실행을 강제한다. 다음 단계는 앞 단계가 끝나야 실행할 수 있다. 대체로 유용한 성질이지만, 프로그램에서 실제로 어떤 데이터가 어떤 데이터에 의존하는지만 보고 서로 다른 스레드에서 병렬로 실행할 기회는 사라진다. {anchorName MonadExtends}`Monad`처럼 더 강력한 추상화는 API 사용자에게 더 많은 자유를 주는 대신 API를 구현하는 사람의 선택은 제한한다.

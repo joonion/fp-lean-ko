@@ -10,42 +10,35 @@ open FPLean
 set_option verso.exampleProject "../examples"
 set_option verso.exampleModule "Examples.MonadTransformers.Defs"
 
-#doc (Manual) "A Monad Construction Kit" =>
+#doc (Manual) "모나드 조립하기" =>
+%%%
+file := "A-Monad-Construction-Kit"
+tag := "Functional-Programming-in-Lean--Monad-Transformers--A-Monad-Construction-Kit"
+%%%
 
-{anchorName m}`ReaderT` is far from the only useful monad transformer.
-This section describes a number of additional transformers.
-Each monad transformer consists of the following:
- 1. A definition or datatype {anchorName general}`T` that takes a monad as an argument.
-    It should have a type like {anchorTerm general}`(Type u → Type v) → Type u → Type v`, though it may accept additional arguments prior to the monad.
- 2. A {anchorName general}`Monad` instance for {anchorTerm general}`T m` that relies on an instance of {anchorTerm general}`Monad m`. This enables the transformed monad to be used as a monad.
- 3. A {anchorName general}`MonadLift` instance that translates actions of type {anchorTerm general}`m α` into actions of type {anchorTerm general}`T m α`, for arbitrary monads {anchorName general}`m`. This enables actions from the underlying monad to be used in the transformed monad.
+유용한 모나드 변환기는 {anchorName m}`ReaderT` 말고도 많다. 이 절에서는 몇 가지 변환기를 더 살펴본다. 각 모나드 변환기에는 다음 요소가 있다.
+ 1. 모나드를 인수로 받는 정의 또는 데이터 타입 {anchorName general}`T`. 타입은 {anchorTerm general}`(Type u → Type v) → Type u → Type v`와 비슷해야 하며, 모나드 앞에 인수를 더 받을 수도 있다.
+ 2. {anchorTerm general}`Monad m` 인스턴스를 이용하는 {anchorTerm general}`T m`의 {anchorName general}`Monad` 인스턴스. 이 인스턴스 덕분에 변환 결과를 모나드로 쓸 수 있다.
+ 3. 임의의 모나드 {anchorName general}`m`에 대해 {anchorTerm general}`m α` 타입의 작업을 {anchorTerm general}`T m α` 타입의 작업으로 바꾸는 {anchorName general}`MonadLift` 인스턴스. 기저 모나드의 작업을 변환된 모나드에서 쓸 수 있게 한다.
 
-Furthermore, the {anchorName general}`Monad` instance for the transformer should obey the contract for {anchorName general}`Monad`, at least if the underlying {anchorName general}`Monad` instance does.
-In addition, {anchorTerm general}`monadLift (pure x : m α)` should be equivalent to {anchorTerm general}`pure x` in the transformed monad, and {anchorName general}`monadLift` should distribute over {anchorName MonadStateT}`bind` so that {anchorTerm general}`monadLift (x >>= f : m α)` is the same as {anchorTerm general}`(monadLift x : m α) >>= fun y => monadLift (f y)`.
+또한 적어도 기저 모나드의 {anchorName general}`Monad` 인스턴스가 모나드 법칙을 지킨다면 변환기의 {anchorName general}`Monad` 인스턴스도 {anchorName general}`Monad` 법칙을 지켜야 한다. 아울러 {anchorTerm general}`monadLift (pure x : m α)`는 변환된 모나드의 {anchorTerm general}`pure x`와 동등해야 한다. {anchorName general}`monadLift`는 {anchorName MonadStateT}`bind`에 대해 분배되어야 한다. 즉 {anchorTerm general}`monadLift (x >>= f : m α)`과 {anchorTerm general}`(monadLift x : m α) >>= fun y => monadLift (f y)`이 같아야 한다.
 
-Many monad transformers additionally define type classes in the style of {anchorName m}`MonadReader` that describe the actual effects available in the monad.
-This can provide more flexibility: it allows programs to be written that rely only on an interface, and don't constrain the underlying monad to be implemented by a given transformer.
-The type classes are a way for programs to express their requirements, and monad transformers are a convenient way to meet these requirements.
+여러 모나드 변환기는 {anchorName m}`MonadReader`처럼 그 모나드에서 실제로 쓸 수 있는 효과를 나타내는 타입 클래스도 정의한다. 그러면 더 유연하게 프로그래밍할 수 있다. 프로그램은 인터페이스에만 의존하고, 기저 모나드를 어느 변환기로 구현할지까지 제한하지 않아도 된다. 프로그램은 타입 클래스로 요구 사항을 표현하고, 모나드 변환기는 그 요구를 충족할 편리한 방법을 제공한다.
 
 
-# Failure with {lit}`OptionT`
+# {lit}`OptionT`로 실패 표현하기
 %%%
 tag := "OptionT"
 %%%
 
-Failure, represented by the {anchorName OptionExcept}`Option` monad, and exceptions, represented by the {anchorName M1eval}`Except` monad, both have corresponding transformers.
-In the case of {anchorName OptionTdef}`Option`, failure can be added to a monad by having it contain values of type {anchorTerm OptionTdef}`Option α` where it would otherwise contain values of type {anchorName OptionTdef}`α`.
-For example, {anchorTerm m}`IO (Option α)` represents {anchorName m}`IO` actions that don't always return a value of type {anchorName m}`α`.
-This suggests the definition of the monad transformer {anchorName OptionTdef}`OptionT`:
+{anchorName OptionExcept}`Option` 모나드가 나타내는 실패와 {anchorName M1eval}`Except` 모나드가 나타내는 예외에는 각각 대응하는 변환기가 있다. {anchorName OptionTdef}`Option`의 경우에는 모나드 안에 {anchorName OptionTdef}`α` 타입의 값이 들어가던 자리에 {anchorTerm OptionTdef}`Option α` 타입의 값을 담아 실패를 추가한다. 예를 들어 {anchorTerm m}`IO (Option α)`는 {anchorName m}`α` 타입의 값을 반환하지 못할 수도 있는 {anchorName m}`IO` 작업을 나타낸다. 여기서 모나드 변환기 {anchorName OptionTdef}`OptionT`의 정의를 얻는다.
 
 ```anchor OptionTdef
 def OptionT (m : Type u → Type v) (α : Type u) : Type v :=
   m (Option α)
 ```
 
-As an example of {anchorName OptionTdef}`OptionT` in action, consider a program that asks the user questions.
-The function {anchorName getSomeInput}`getSomeInput` asks for a line of input and removes whitespace from both ends.
-If the resulting trimmed input is non-empty, then it is returned, but the function fails if there are no non-whitespace characters:
+{anchorName OptionTdef}`OptionT`의 사용 예로 사용자에게 질문하는 프로그램을 살펴보자. 함수 {anchorName getSomeInput}`getSomeInput`은 한 줄을 입력받아 양 끝의 공백을 제거한다. 남은 문자열이 비어 있지 않으면 그 문자열을 반환하고, 공백 이외의 문자가 하나도 없으면 실패한다.
 
 ```anchor getSomeInput
 def getSomeInput : OptionT IO String := do
@@ -55,14 +48,14 @@ def getSomeInput : OptionT IO String := do
     failure
   else pure trimmed.copy
 ```
-This particular application tracks users with their name and their favorite species of beetle:
+이 응용 프로그램에서는 사용자 이름과 가장 좋아하는 딱정벌레 종을 기록한다.
 
 ```anchor UserInfo
 structure UserInfo where
   name : String
   favoriteBeetle : String
 ```
-Asking the user for input is no more verbose than a function that uses only {anchorName m}`IO` would be:
+사용자 입력을 요청하는 코드는 {anchorName m}`IO`만 쓰는 함수만큼 간결하다.
 
 ```anchor getUserInfo
 def getUserInfo : OptionT IO UserInfo := do
@@ -72,8 +65,7 @@ def getUserInfo : OptionT IO UserInfo := do
   let beetle ← getSomeInput
   pure ⟨name, beetle⟩
 ```
-However, because the function runs in an {anchorTerm getSomeInput}`OptionT IO` context rather than just in {anchorName m}`IO`, failure in the first call to {anchorName getSomeInput}`getSomeInput` causes the whole {anchorName getUserInfo}`getUserInfo` to fail, with control never reaching the question about beetles.
-The main function, {anchorName interact}`interact`, invokes {anchorName interact}`getUserInfo` in a purely {anchorName m}`IO` context, which allows it to check whether the call succeeded or failed by matching on the inner {anchorName m}`Option`:
+다만 이 함수는 {anchorName m}`IO` 단독이 아니라 {anchorTerm getSomeInput}`OptionT IO` 문맥에서 실행된다. 따라서 첫 번째 {anchorName getSomeInput}`getSomeInput` 호출이 실패하면 {anchorName getUserInfo}`getUserInfo` 전체가 실패하고, 딱정벌레에 관한 질문에는 이르지도 않는다. 주 함수 {anchorName interact}`interact`는 {anchorName m}`IO`만 쓰는 문맥에서 {anchorName interact}`getUserInfo`를 호출하므로 안쪽의 {anchorName m}`Option`에 패턴 매칭해 성공 여부를 확인할 수 있다.
 
 ```anchor interact
 def interact : IO Unit := do
@@ -84,15 +76,12 @@ def interact : IO Unit := do
     IO.println s!"Hello {name}, whose favorite beetle is {beetle}."
 ```
 
-## The Monad Instance
+## 모나드 인스턴스
 %%%
 tag := "OptionT-monad-instance"
 %%%
 
-Writing the monad instance reveals a difficulty.
-Based on the types, {anchorName MonadExceptT}`pure` should use {anchorName MonadMissingUni}`pure` from the underlying monad {anchorName firstMonadOptionT}`m` together with {anchorName firstMonadOptionT}`some`.
-Just as {anchorName firstMonadOptionT}`bind` for {anchorName m}`Option` branches on the first argument, propagating {anchorName firstMonadOptionT}`none`, {anchorName firstMonadOptionT}`bind` for {anchorName firstMonadOptionT}`OptionT` should run the monadic action that makes up the first argument, branch on the result, and then propagate {anchorName firstMonadOptionT}`none`.
-Following this sketch yields the following definition, which Lean does not accept:
+모나드 인스턴스를 작성하다 보면 난점이 드러난다. 타입을 보면 {anchorName MonadExceptT}`pure`는 기저 모나드 {anchorName firstMonadOptionT}`m`의 {anchorName MonadMissingUni}`pure`와 {anchorName firstMonadOptionT}`some`을 함께 써야 한다. {anchorName m}`Option`의 {anchorName firstMonadOptionT}`bind`가 첫 번째 인수에 따라 분기하고 {anchorName firstMonadOptionT}`none`를 전파하듯이, {anchorName firstMonadOptionT}`OptionT`의 {anchorName firstMonadOptionT}`bind`도 첫 번째 인수인 모나드 작업을 실행하고 결과에 따라 분기해 {anchorName firstMonadOptionT}`none`를 전파해야 한다. 이 구상대로 정의하면 다음과 같지만 Lean은 이 정의를 받아들이지 않는다.
 ```anchor firstMonadOptionT
 instance [Monad m] : Monad (OptionT m) where
   pure x := pure (some x)
@@ -101,7 +90,7 @@ instance [Monad m] : Monad (OptionT m) where
     | none => pure none
     | some v => next v
 ```
-The error message shows a cryptic type mismatch:
+오류 메시지에는 뜻을 짐작하기 어려운 타입 불일치가 나타난다.
 ```anchorError firstMonadOptionT
 Application type mismatch: The argument
   some x
@@ -112,9 +101,7 @@ but is expected to have type
 in the application
   pure (some x)
 ```
-The problem here is that Lean is selecting the wrong {anchorName firstMonadOptionT}`Monad` instance for the surrounding use of {anchorName firstMonadOptionT}`pure`.
-Similar errors occur for the definition of {anchorName firstMonadOptionT}`bind`.
-One solution is to use type annotations to guide Lean to the correct {anchorName MonadOptionTAnnots}`Monad` instance:
+문제는 바깥쪽 {anchorName firstMonadOptionT}`pure` 호출에 대해 Lean이 잘못된 {anchorName firstMonadOptionT}`Monad` 인스턴스를 고른다는 것이다. {anchorName firstMonadOptionT}`bind`의 정의에서도 비슷한 오류가 난다. 한 가지 해결책은 타입을 명시해 Lean이 올바른 {anchorName MonadOptionTAnnots}`Monad` 인스턴스를 고르게 하는 것이다.
 
 ```anchor MonadOptionTAnnots
 instance [Monad m] : Monad (OptionT m) where
@@ -124,26 +111,22 @@ instance [Monad m] : Monad (OptionT m) where
     | none => pure none
     | some v => next v : m (Option _))
 ```
-While this solution works, it is inelegant and the code becomes a bit noisy.
+이 방법으로 해결되기는 하지만 코드가 다소 번잡해진다.
 
-An alternative solution is to define functions whose type signatures guide Lean to the correct instances.
-In fact, {anchorName OptionTStructure}`OptionT` could have been defined as a structure:
+다른 방법은 함수의 타입 시그니처를 단서로 Lean이 올바른 인스턴스를 고르게 하는 것이다. 사실 {anchorName OptionTStructure}`OptionT`를 다음과 같은 구조체로 정의할 수도 있었다.
 
 ```anchor OptionTStructure
 structure OptionT (m : Type u → Type v) (α : Type u) : Type v where
   run : m (Option α)
 ```
-This would solve the problem, because the constructor {anchorName OptionTStructuredefs}`OptionT.mk` and the field accessor {anchorName OptionTStructuredefs}`OptionT.run` would guide type class inference to the correct instances.
-The downside to doing this is that the resulting code is more complicated, and these structures can make it more difficult to read proofs.
-The best of both worlds can be achieved by defining functions that serve the same role as the constructor {anchorName OptionTStructuredefs}`OptionT.mk` and the field {anchorName OptionTStructuredefs}`OptionT.run`, but that work with the direct definition:
+이렇게 하면 생성자 {anchorName OptionTStructuredefs}`OptionT.mk`와 필드 접근 함수 {anchorName OptionTStructuredefs}`OptionT.run` 덕분에 타입 클래스 추론이 올바른 인스턴스를 찾으므로 문제가 해결된다. 다만 코드가 더 복잡해지고 이런 구조체 때문에 증명을 읽기 어려워질 수 있다. 두 방식의 장점을 살리려면 생성자 {anchorName OptionTStructuredefs}`OptionT.mk`와 필드 {anchorName OptionTStructuredefs}`OptionT.run`의 역할을 하면서도 처음의 직접적인 정의에 쓸 수 있는 함수를 정의하면 된다.
 
 ```anchor FakeStructOptionT
 def OptionT.mk (x : m (Option α)) : OptionT m α := x
 
 def OptionT.run (x : OptionT m α) : m (Option α) := x
 ```
-Both functions return their inputs unchanged, but they indicate the boundary between code that is intended to present the interface of {anchorName FakeStructOptionT}`OptionT` and code that is intended to present the interface of the underlying monad {anchorName FakeStructOptionT}`m`.
-Using these helpers, the {anchorName MonadOptionTFakeStruct}`Monad` instance becomes more readable:
+두 함수 모두 입력을 그대로 반환하지만, {anchorName FakeStructOptionT}`OptionT`의 인터페이스를 제공하는 코드와 기저 모나드 {anchorName FakeStructOptionT}`m`의 인터페이스를 제공하는 코드의 경계를 드러낸다. 이 보조 함수들을 쓰면 {anchorName MonadOptionTFakeStruct}`Monad` 인스턴스의 정의가 더 읽기 쉬워진다.
 
 ```anchor MonadOptionTFakeStruct
 instance [Monad m] : Monad (OptionT m) where
@@ -153,15 +136,13 @@ instance [Monad m] : Monad (OptionT m) where
     | none => pure none
     | some v => next v
 ```
-Here, the use of {anchorName FakeStructOptionT}`OptionT.mk` indicates that its arguments should be considered as code that uses the interface of {anchorName MonadOptionTFakeStruct}`m`, which allows Lean to select the correct {anchorName MonadOptionTFakeStruct}`Monad` instances.
+여기서 {anchorName FakeStructOptionT}`OptionT.mk`를 쓰면 그 인수는 {anchorName MonadOptionTFakeStruct}`m`의 인터페이스를 사용하는 코드라는 뜻이 분명해져 Lean이 올바른 {anchorName MonadOptionTFakeStruct}`Monad` 인스턴스를 선택할 수 있다.
 
-After defining the monad instance, it's a good idea to check that the monad contract is satisfied.
-The first step is to show that {anchorTerm OptionTFirstLaw}`bind (pure v) f` is the same as {anchorTerm OptionTFirstLaw}`f v`.
-Here's the steps:
+모나드 인스턴스를 정의한 뒤에는 모나드 법칙을 지키는지 확인하는 것이 좋다. 먼저 {anchorTerm OptionTFirstLaw}`bind (pure v) f`와 {anchorTerm OptionTFirstLaw}`f v`가 같음을 보이자. 다음과 같이 계산한다.
 
 ```anchorEqSteps OptionTFirstLaw
 bind (pure v) f
-={ /-- Unfolding the definitions of `bind` and `pure` -/
+={ /-- `bind`와 `pure`의 정의를 펼친다. -/
    by simp [bind, pure, OptionT.mk]
 }=
 OptionT.mk do
@@ -169,7 +150,7 @@ OptionT.mk do
   | none => pure none
   | some x => f x
 ={
-/-- Desugaring nested action syntax -/
+/-- 중첩된 동작의 표기를 풀어 쓴다. -/
 }=
 OptionT.mk do
   let y ← pure (some v)
@@ -177,7 +158,7 @@ OptionT.mk do
   | none => pure none
   | some x => f x
 ={
-/-- Desugaring `do`-notation -/
+/-- `do` 표기법을 풀어 쓴다. -/
 by simp only [bind_pure, pure_bind]
 }=
 OptionT.mk
@@ -186,7 +167,7 @@ OptionT.mk
     | none => pure none
     | some x => f x)
 ={
-  /-- Using the first monad rule for `m` -/
+  /-- `m`에 첫 번째 모나드 법칙을 적용한다. -/
   by simp [LawfulMonad.pure_bind (m := m)]
 }=
 OptionT.mk
@@ -194,36 +175,32 @@ OptionT.mk
    | none => pure none
    | some x => f x)
 ={
-/-- Reduce `match` -/
+/-- `match` 식을 축약한다. -/
 }=
 OptionT.mk (f v)
 ={
-/-- Definition of `OptionT.mk` -/
+/-- `OptionT.mk`의 정의를 사용한다. -/
 }=
 f v
 ```
 
-The second rule states that {anchorTerm OptionTSecondLaw}`bind w pure` is the same as {anchorName OptionTSecondLaw}`w`.
-To demonstrate this, unfold the definitions of {anchorName OptionTSecondLaw}`bind` and {anchorName OptionTSecondLaw}`pure`, yielding:
+두 번째 법칙은 {anchorTerm OptionTSecondLaw}`bind w pure`와 {anchorName OptionTSecondLaw}`w`가 같다는 것이다. {anchorName OptionTSecondLaw}`bind`와 {anchorName OptionTSecondLaw}`pure`의 정의를 펼쳐 보면 다음과 같다.
 ```anchorTerm OptionTSecondLaw
 OptionT.mk do
     match ← w with
     | none => pure none
     | some v => pure (some v)
 ```
-In this pattern match, the result of both cases is the same as the pattern being matched, just with {anchorName OptionTSecondLaw}`pure` around it.
-In other words, it is equivalent to {anchorTerm OptionTSecondLaw}`w >>= fun y => pure y`, which is an instance of {anchorName OptionTFirstLaw}`m`'s second monad rule.
+이 패턴 매칭의 두 분기 모두 일치한 패턴을 그대로 {anchorName OptionTSecondLaw}`pure`로 감싸서 반환한다. 따라서 이 식은 {anchorTerm OptionTSecondLaw}`w >>= fun y => pure y`와 동등하다. 여기에 {anchorName OptionTFirstLaw}`m`의 두 번째 모나드 법칙을 적용하면 된다.
 
-The final rule states that {anchorTerm OptionTThirdLaw}`bind (bind v f) g`  is the same as {anchorTerm OptionTThirdLaw}`bind v (fun x => bind (f x) g)`.
-It can be checked in the same way, by expanding the definitions of {anchorName OptionTThirdLaw}`bind` and {anchorName OptionTSecondLaw}`pure` and then delegating to the underlying monad {anchorName OptionTFirstLaw}`m`.
+마지막 법칙은 {anchorTerm OptionTThirdLaw}`bind (bind v f) g`와 {anchorTerm OptionTThirdLaw}`bind v (fun x => bind (f x) g)`가 같다는 것이다. 마찬가지로 {anchorName OptionTThirdLaw}`bind`와 {anchorName OptionTSecondLaw}`pure`의 정의를 펼친 뒤 기저 모나드 {anchorName OptionTFirstLaw}`m`의 법칙을 이용해 확인할 수 있다.
 
-## An {lit}`Alternative` Instance
+## {lit}`Alternative` 인스턴스
 %%%
 tag := "OptionT-Alternative-instance"
 %%%
 
-One convenient way to use {anchorName OptionTdef}`OptionT` is through the {anchorName AlternativeOptionT}`Alternative` type class.
-Successful return is already indicated by {anchorName AlternativeOptionT}`pure`, and the {anchorName AlternativeOptionT}`failure` and {anchorName AlternativeOptionT}`orElse` methods of {anchorName AlternativeOptionT}`Alternative` provide a way to write a program that returns the first successful result from a number of subprograms:
+{anchorName OptionTdef}`OptionT`를 편리하게 쓰는 방법 하나는 {anchorName AlternativeOptionT}`Alternative` 타입 클래스를 이용하는 것이다. 성공은 이미 {anchorName AlternativeOptionT}`pure`로 나타낸다. 여기에 {anchorName AlternativeOptionT}`Alternative`의 {anchorName AlternativeOptionT}`failure`와 {anchorName AlternativeOptionT}`orElse` 메서드를 더하면 여러 하위 프로그램 중 처음으로 성공한 결과를 반환하는 프로그램을 작성할 수 있다.
 
 ```anchor AlternativeOptionT
 instance [Monad m] : Alternative (OptionT m) where
@@ -235,12 +212,12 @@ instance [Monad m] : Alternative (OptionT m) where
 ```
 
 
-## Lifting
+## 리프팅
 %%%
 tag := "OptionT-lifting"
 %%%
 
-Lifting an action from {anchorName LiftOptionT}`m` to {anchorTerm LiftOptionT}`OptionT m` only requires wrapping {anchorName LiftOptionT}`some` around the result of the computation:
+{anchorName LiftOptionT}`m`의 작업을 {anchorTerm LiftOptionT}`OptionT m`로 올리려면 계산 결과를 {anchorName LiftOptionT}`some`으로 감싸기만 하면 된다.
 
 ```anchor LiftOptionT
 instance [Monad m] : MonadLift m (OptionT m) where
@@ -249,28 +226,25 @@ instance [Monad m] : MonadLift m (OptionT m) where
 ```
 
 
-# Exceptions
+# 예외
 %%%
 tag := "exceptions"
 %%%
 
-The monad transformer version of {anchorName ExceptT}`Except` is very similar to the monad transformer version of {anchorName m}`Option`.
-Adding exceptions of type {anchorName ExceptT}`ε` to some monadic action of type {anchorTerm ExceptT}`m`{lit}` `{anchorTerm ExceptT}`α` can be accomplished by adding exceptions to {anchorName MonadExcept}`α`, yielding type {anchorTerm ExceptT}`m (Except ε α)`:
+{anchorName ExceptT}`Except`를 모나드 변환기로 만든 형태는 {anchorName m}`Option`의 모나드 변환기와 무척 비슷하다. 타입이 {anchorTerm ExceptT}`m`{lit}` `{anchorTerm ExceptT}`α`인 모나드 작업에 {anchorName ExceptT}`ε` 타입의 예외를 추가하려면 {anchorName MonadExcept}`α`에 예외를 더해 {anchorTerm ExceptT}`m (Except ε α)` 타입을 만들면 된다.
 
 ```anchor ExceptT
 def ExceptT (ε : Type u) (m : Type u → Type v) (α : Type u) : Type v :=
   m (Except ε α)
 ```
-{anchorName OptionTdef}`OptionT` provides {anchorName FakeStructOptionT}`OptionT.mk` and {anchorName FakeStructOptionT}`OptionT.run` functions to guide the type checker towards the correct {anchorName MonadOptionTFakeStruct}`Monad` instances.
-This trick is also useful for {anchorName ExceptTFakeStruct}`ExceptT`:
+{anchorName OptionTdef}`OptionT`는 타입 검사기가 올바른 {anchorName MonadOptionTFakeStruct}`Monad` 인스턴스를 고르도록 {anchorName FakeStructOptionT}`OptionT.mk`와 {anchorName FakeStructOptionT}`OptionT.run` 함수를 제공한다. {anchorName ExceptTFakeStruct}`ExceptT`에도 같은 방법이 유용하다.
 
 ```anchor ExceptTFakeStruct
   def ExceptT.mk {ε α : Type u} (x : m (Except ε α)) : ExceptT ε m α := x
 
   def ExceptT.run {ε α : Type u} (x : ExceptT ε m α) : m (Except ε α) := x
 ```
-The {anchorName MonadExceptT}`Monad` instance for {anchorName MonadExceptT}`ExceptT` is also very similar to the instance for {anchorName MonadOptionTFakeStruct}`OptionT`.
-The only difference is that it propagates a specific error value, rather than {anchorName MonadOptionTFakeStruct}`none`:
+{anchorName MonadExceptT}`ExceptT`의 {anchorName MonadExceptT}`Monad` 인스턴스도 {anchorName MonadOptionTFakeStruct}`OptionT`의 인스턴스와 매우 비슷하다. {anchorName MonadOptionTFakeStruct}`none` 대신 구체적인 오류값을 전파한다는 점만 다르다.
 
 ```anchor MonadExceptT
 instance {ε : Type u} {m : Type u → Type v} [Monad m] :
@@ -282,10 +256,7 @@ instance {ε : Type u} {m : Type u → Type v} [Monad m] :
     | .ok x => next x
 ```
 
-The type signatures of {anchorName ExceptTFakeStruct}`ExceptT.mk` and {anchorName ExceptTFakeStruct}`ExceptT.run` contain a subtle detail: they annotate the universe levels of {anchorName ExceptTFakeStruct}`α` and {anchorName ExceptTFakeStruct}`ε` explicitly.
-If they are not explicitly annotated, then Lean generates a more general type signature in which they have distinct polymorphic universe variables.
-However, the definition of {anchorName ExceptTFakeStruct}`ExceptT` expects them to be in the same universe, because they can both be provided as arguments to {anchorName ExceptTFakeStruct}`m`.
-This can lead to a problem in the {anchorName MonadStateT}`Monad` instance where the universe level solver fails to find a working solution:
+{anchorName ExceptTFakeStruct}`ExceptT.mk`와 {anchorName ExceptTFakeStruct}`ExceptT.run`의 타입 시그니처에서 눈여겨볼 점이 있다. {anchorName ExceptTFakeStruct}`α`와 {anchorName ExceptTFakeStruct}`ε`의 유니버스 수준을 명시했다는 것이다. 명시하지 않으면 Lean은 두 타입에 서로 다른 다형 유니버스 변수를 써서 더 일반적인 시그니처를 생성한다. 하지만 {anchorName ExceptTFakeStruct}`ExceptT`의 정의에서는 두 타입을 모두 {anchorName ExceptTFakeStruct}`m`의 인수로 줄 수 있으므로 같은 유니버스에 속해야 한다. 이 차이 때문에 {anchorName MonadStateT}`Monad` 인스턴스를 정의할 때 유니버스 수준 제약을 만족하는 해를 찾지 못하는 문제가 생길 수 있다.
 
 ```anchor ExceptTNoUnis
 def ExceptT.mk (x : m (Except ε α)) : ExceptT ε m α := x
@@ -307,39 +278,29 @@ while trying to unify
 with
   ExceptT.{max ?u.10440 ?u.10439, v} ε m β✝ : Type v
 ```
-This kind of error message is typically caused by underconstrained universe variables.
-Diagnosing it can be tricky, but a good first step is to look for reused universe variables in some definitions that are not reused in others.
+이런 오류 메시지는 대개 유니버스 변수에 주어진 제약이 부족할 때 나온다. 원인을 찾기 까다롭지만, 먼저 한 정의에서는 같은 유니버스 변수를 여러 번 쓰고 다른 정의에서는 서로 다른 변수를 쓴 곳이 있는지 찾아보자.
 
-Unlike {anchorName m}`Option`, the {anchorName m}`Except` datatype is typically not used as a data structure.
-It is always used as a control structure with its {anchorName MonadExceptT}`Monad` instance.
-This means that it is reasonable to lift {anchorTerm ExceptTLiftExcept}`Except ε` actions into {anchorTerm ExceptTLiftExcept}`ExceptT ε m`, as well as actions from the underlying monad {anchorName ExceptTLiftExcept}`m`.
-Lifting {anchorName ExceptTLiftExcept}`Except` actions into {anchorName ExceptTLiftExcept}`ExceptT` actions is done by wrapping them in {anchorName ExceptTLiftExcept}`m`'s {anchorName ExceptTLiftExcept}`pure`, because an action that only has exception effects cannot have any effects from the monad {anchorName ExceptTLiftExcept}`m`:
+{anchorName m}`Option`과 달리 {anchorName m}`Except` 데이터 타입은 보통 자료구조로 쓰지 않는다. {anchorName MonadExceptT}`Monad` 인스턴스와 함께 제어 구조로 쓴다. 따라서 기저 모나드 {anchorName ExceptTLiftExcept}`m`의 작업뿐 아니라 {anchorTerm ExceptTLiftExcept}`Except ε` 작업도 {anchorTerm ExceptTLiftExcept}`ExceptT ε m`로 올리는 것이 자연스럽다. {anchorName ExceptTLiftExcept}`Except` 작업에 있는 효과는 예외뿐이고 모나드 {anchorName ExceptTLiftExcept}`m`의 효과는 없으므로, {anchorName ExceptTLiftExcept}`m`의 {anchorName ExceptTLiftExcept}`pure`로 감싸서 {anchorName ExceptTLiftExcept}`ExceptT` 작업으로 올린다.
 
 ```anchor ExceptTLiftExcept
 instance [Monad m] : MonadLift (Except ε) (ExceptT ε m) where
   monadLift action := ExceptT.mk (pure action)
 ```
-Because actions from {anchorName ExceptTLiftExcept}`m` do not have any exceptions in them, their value should be wrapped in {anchorName MonadExceptT}`Except.ok`.
-This can be accomplished using the fact that {anchorName various}`Functor` is a superclass of {anchorName various}`Monad`, so applying a function to the result of any monadic computation can be accomplished using {anchorName various}`Functor.map`:
+{anchorName ExceptTLiftExcept}`m`의 작업에는 여기서 추가하는 예외가 없으므로 그 결과값은 {anchorName MonadExceptT}`Except.ok`로 감싸야 한다. {anchorName various}`Functor`가 {anchorName various}`Monad`의 상위 클래스라는 사실을 이용하면 된다. 어느 모나드 계산에서나 {anchorName various}`Functor.map`으로 그 결과에 함수를 적용할 수 있다.
 
 ```anchor ExceptTLiftM
 instance [Monad m] : MonadLift m (ExceptT ε m) where
   monadLift action := ExceptT.mk (.ok <$> action)
 ```
 
-## Type Classes for Exceptions
+## 예외를 위한 타입 클래스
 %%%
 tag := "exceptions-type-classes"
 %%%
 
-Exception handling fundamentally consists of two operations: the ability to throw exceptions, and the ability to recover from them.
-Thus far, this has been accomplished using the constructors of {anchorName m}`Except` and pattern matching, respectively.
-However, this ties a program that uses exceptions to one specific encoding of the exception handling effect.
-Using a type class to capture these operations allows a program that uses exceptions to be used in _any_ monad that supports throwing and catching.
+예외 처리의 기본 연산은 예외를 던지는 것과 예외에서 복구하는 것 두 가지다. 지금까지는 각각 {anchorName m}`Except`의 생성자와 패턴 매칭을 썼다. 하지만 이 방식에서는 예외를 쓰는 프로그램이 예외 처리 효과의 특정한 표현에 묶인다. 두 연산을 타입 클래스로 나타내면 예외를 던지고 잡을 수 있는 _어떤_ 모나드에서도 프로그램을 쓸 수 있다.
 
-Throwing an exception should take an exception as an argument, and it should be allowed in any context where a monadic action is requested.
-The “any context” part of the specification can be written as a type by writing {anchorTerm MonadExcept}`m α`—because there's no way to produce a value of any arbitrary type, the {anchorName MonadExcept}`throw` operation must be doing something that causes control to leave that part of the program.
-Catching an exception should accept any monadic action together with a handler, and the handler should explain how to get back to the action's type from an exception:
+예외를 던지는 연산은 예외를 인수로 받아야 하고, 모나드 작업을 요구하는 어느 문맥에서나 쓸 수 있어야 한다. ‘어느 문맥에서나’라는 조건은 타입 {anchorTerm MonadExcept}`m α`로 나타낼 수 있다. 임의의 타입에 대해 값을 만들어 낼 방법은 없으므로 {anchorName MonadExcept}`throw`는 프로그램의 그 지점을 벗어나도록 제어 흐름을 바꾸는 일을 해야 한다. 예외를 잡는 연산은 임의의 모나드 작업과 처리 함수를 받는다. 처리 함수는 예외를 받아 원래 작업과 같은 타입의 작업으로 어떻게 복구할지 정한다.
 
 ```anchor MonadExcept
 class MonadExcept (ε : outParam (Type u)) (m : Type v → Type w) where
@@ -347,23 +308,16 @@ class MonadExcept (ε : outParam (Type u)) (m : Type v → Type w) where
   tryCatch : m α → (ε → m α) → m α
 ```
 
-The universe levels on {anchorName MonadExcept}`MonadExcept` differ from those of {anchorName ExceptT}`ExceptT`.
-In {anchorName ExceptT}`ExceptT`, both {anchorName ExceptT}`ε` and {anchorName ExceptT}`α` have the same level, while {anchorName MonadExcept}`MonadExcept` imposes no such limitation.
-This is because {anchorName MonadExcept}`MonadExcept` never places an exception value inside of {anchorName MonadExcept}`m`.
-The most general universe signature recognizes the fact that {anchorName MonadExcept}`ε` and {anchorName MonadExcept}`α` are completely independent in this definition.
-Being more general means that the type class can be instantiated for a wider variety of types.
+{anchorName MonadExcept}`MonadExcept`의 유니버스 수준은 {anchorName ExceptT}`ExceptT`와 다르다. {anchorName ExceptT}`ExceptT`에서는 {anchorName ExceptT}`ε`와 {anchorName ExceptT}`α`의 수준이 같지만 {anchorName MonadExcept}`MonadExcept`에는 이런 제약이 없다. {anchorName MonadExcept}`MonadExcept`는 예외값을 {anchorName MonadExcept}`m` 안에 넣지 않기 때문이다. 가장 일반적인 유니버스 시그니처에는 이 정의에서 {anchorName MonadExcept}`ε`와 {anchorName MonadExcept}`α`가 완전히 독립적이라는 사실이 드러난다. 이렇게 일반화하면 더 다양한 타입에 이 클래스의 인스턴스를 정의할 수 있다.
 
-An example program that uses {anchorName MonadExcept}`MonadExcept` is a simple division service.
-The program is divided into two parts: a frontend that supplies a user interface based on strings that handles errors, and a backend that actually does the division.
-Both the frontend and the backend can throw exceptions, the former for ill-formed input and the latter for division by zero errors.
-The exceptions are an inductive type:
+{anchorName MonadExcept}`MonadExcept`를 쓰는 예로 간단한 나눗셈 서비스를 만들어 보자. 프로그램은 두 부분으로 나눈다. 프런트엔드는 문자열 기반 사용자 인터페이스를 제공하고 오류를 처리한다. 백엔드는 실제 나눗셈을 한다. 둘 다 예외를 던질 수 있다. 프런트엔드에서는 입력 형식이 잘못되면, 백엔드에서는 0으로 나누려고 하면 예외를 던진다. 예외는 귀납적 타입으로 나타낸다.
 
 ```anchor ErrEx
 inductive Err where
   | divByZero
   | notANumber : String → Err
 ```
-The backend checks for zero, and divides if it can:
+백엔드는 나누는 수가 0인지 검사하고 나눌 수 있으면 나눗셈을 한다.
 
 ```anchor divBackend
 def divBackend [Monad m] [MonadExcept Err m] (n k : Int) : m Int :=
@@ -371,8 +325,7 @@ def divBackend [Monad m] [MonadExcept Err m] (n k : Int) : m Int :=
     throw .divByZero
   else pure (n / k)
 ```
-The frontend's helper {anchorName asNumber}`asNumber` throws an exception if the string it is passed is not a number.
-The overall frontend converts its inputs to {anchorName asNumber}`Int`s and calls the backend, handling exceptions by returning a friendly string error:
+프런트엔드의 보조 함수 {anchorName asNumber}`asNumber`는 넘겨받은 문자열이 수를 나타내지 않으면 예외를 던진다. 프런트엔드 전체는 입력을 {anchorName asNumber}`Int`로 변환해 백엔드를 호출하며, 예외가 발생하면 이해하기 쉬운 오류 메시지 문자열을 반환한다.
 
 ```anchor asNumber
 def asNumber [Monad m] [MonadExcept Err m] (s : String) : m Int :=
@@ -388,8 +341,7 @@ def divFrontend [Monad m] [MonadExcept Err m] (n k : String) : m String :=
       | .divByZero => pure "Division by zero!"
       | .notANumber s => pure s!"Not a number: \"{s}\""
 ```
-Throwing and catching exceptions is common enough that Lean provides a special syntax for using {anchorName divFrontendSugary}`MonadExcept`.
-Just as {lit}`+` is short for {anchorName various}`HAdd.hAdd`, {kw}`try` and {kw}`catch` can be used as shorthand for the {anchorName MonadExcept}`tryCatch` method:
+예외를 던지고 잡는 일은 흔하므로 Lean에는 {anchorName divFrontendSugary}`MonadExcept`를 쓰는 전용 구문이 있다. {lit}`+`가 {anchorName various}`HAdd.hAdd`를 줄여 쓴 것이듯이 {kw}`try`와 {kw}`catch`는 {anchorName MonadExcept}`tryCatch` 메서드를 줄여 쓰는 구문이다.
 
 ```anchor divFrontendSugary
 def divFrontend [Monad m] [MonadExcept Err m] (n k : String) : m String :=
@@ -400,17 +352,14 @@ def divFrontend [Monad m] [MonadExcept Err m] (n k : String) : m String :=
     | .notANumber s => pure s!"Not a number: \"{s}\""
 ```
 
-In addition to {anchorName m}`Except` and {anchorName ExceptT}`ExceptT`, there are useful {anchorName MonadExcept}`MonadExcept` instances for other types that may not seem like exceptions at first glance.
-For example, failure due to {anchorName m}`Option` can be seen as throwing an exception that contains no data whatsoever, so there is an instance of {anchorTerm OptionExcept}`MonadExcept Unit Option` that allows {kw}`try`{lit}` ...`{kw}`catch`{lit}` ...` syntax to be used with {anchorName m}`Option`.
+{anchorName m}`Except`와 {anchorName ExceptT}`ExceptT` 이외에도 얼핏 보기에는 예외와 관계없어 보이는 타입에 유용한 {anchorName MonadExcept}`MonadExcept` 인스턴스가 있다. 예를 들어 {anchorName m}`Option`의 실패는 아무 데이터도 담지 않은 예외를 던지는 것으로 볼 수 있다. 그래서 {anchorTerm OptionExcept}`MonadExcept Unit Option` 인스턴스가 있고, 덕분에 {anchorName m}`Option`에서도 {kw}`try`{lit}` ...`{kw}`catch`{lit}` ...` 구문을 쓸 수 있다.
 
-# State
+# 상태
 %%%
 tag := "state-monad"
 %%%
 
-A simulation of mutable state is added to a monad by having monadic actions accept a starting state as an argument and return a final state together with their result.
-The bind operator for a state monad provides the final state of one action as an argument to the next action, threading the state through the program.
-This pattern can also be expressed as a monad transformer:
+모나드에 변경 가능한 상태를 추가하려면 각 모나드 작업이 초기 상태를 인수로 받아 결과와 함께 최종 상태를 반환하게 하면 된다. 상태 모나드의 바인드 연산자는 한 작업의 최종 상태를 다음 작업의 인수로 넘겨 프로그램 전체에 상태를 전달한다. 이 패턴도 모나드 변환기로 표현할 수 있다.
 
 ```anchor DefStateT
 def StateT (σ : Type u)
@@ -419,8 +368,7 @@ def StateT (σ : Type u)
 ```
 
 
-Once again, the monad instance is very similar to that for {anchorName State (module := Examples.Monads)}`State`.
-The only difference is that the input and output states are passed around and returned in the underlying monad, rather than with pure code:
+이번에도 모나드 인스턴스는 {anchorName State (module := Examples.Monads)}`State`의 인스턴스와 매우 비슷하다. 입력 상태와 출력 상태를 전달하고 반환하는 일을 순수 코드 대신 기저 모나드 안에서 한다는 점만 다르다.
 
 ```anchor MonadStateT
 instance [Monad m] : Monad (StateT σ m) where
@@ -430,10 +378,7 @@ instance [Monad m] : Monad (StateT σ m) where
     next v s'
 ```
 
-The corresponding type class has {anchorName MonadState}`get` and {anchorName MonadState}`set` methods.
-One downside of {anchorName MonadState}`get` and {anchorName MonadState}`set` is that it becomes too easy to {anchorName MonadState}`set` the wrong state when updating it.
-This is because retrieving the state, updating it, and saving the updated state is a natural way to write some programs.
-For example, the following program counts the number of diacritic-free English vowels and consonants in a string of letters:
+대응하는 타입 클래스에는 {anchorName MonadState}`get`과 {anchorName MonadState}`set` 메서드가 있다. {anchorName MonadState}`get`과 {anchorName MonadState}`set`의 단점은 상태를 갱신할 때 실수로 엉뚱한 상태를 {anchorName MonadState}`set`하기 쉽다는 것이다. 어떤 프로그램은 현재 상태를 읽고 수정한 뒤 갱신한 상태를 저장하는 식으로 작성하는 것이 자연스럽기 때문이다. 예를 들어 다음 프로그램은 알파벳으로 이루어진 문자열에서 발음 구별 기호가 없는 영어 모음과 자음의 수를 센다.
 
 ```anchor countLetters
 structure LetterCounts where
@@ -472,14 +417,9 @@ def countLetters (str : String) : StateT LetterCounts (Except Err) Unit :=
       loop cs
   loop str.toList
 ```
-It would be very easy to write {lit}`set st` instead of {anchorTerm countLetters}`set st'`.
-In a large program, this kind of mistake can lead to difficult-to-diagnose bugs.
+{anchorTerm countLetters}`set st'`를 써야 할 자리에 {lit}`set st`를 쓰기 쉽다. 큰 프로그램에서는 이런 실수가 원인을 찾기 어려운 버그로 이어질 수 있다.
 
-While using a nested action for the call to {anchorName countLetters}`get` would solve this problem, it can't solve all such problems.
-For example, a function might update a field on a structure based on the values of two other fields.
-This would require two separate nested-action calls to {anchorName countLetters}`get`.
-Because the Lean compiler contains optimizations that are only effective when there is a single reference to a value, duplicating the references to the state might lead to code that is significantly slower.
-Both the potential performance problem and the potential bug can be worked around by using {anchorName countLettersModify}`modify`, which transforms the state using a function:
+{anchorName countLetters}`get` 호출을 중첩 작업으로 쓰면 이 문제는 해결되지만 비슷한 문제를 모두 해결할 수는 없다. 예를 들어 구조체의 두 필드값을 이용해 또 다른 필드를 갱신하려면 {anchorName countLetters}`get`을 두 번 별도의 중첩 작업으로 호출해야 한다. Lean 컴파일러의 일부 최적화는 어떤 값에 대한 참조가 하나뿐일 때만 효과가 있으므로 상태에 대한 참조를 복제하면 코드가 크게 느려질 수도 있다. 함수를 이용해 상태를 변환하는 {anchorName countLettersModify}`modify`를 쓰면 잠재적인 성능 문제와 버그를 모두 피할 수 있다.
 
 ```anchor countLettersModify
 def countLetters (str : String) : StateT LetterCounts (Except Err) Unit :=
@@ -498,15 +438,14 @@ def countLetters (str : String) : StateT LetterCounts (Except Err) Unit :=
       loop cs
   loop str.toList
 ```
-The type class contains a function akin to {anchorName modify}`modify` called {anchorName modify}`modifyGet`, which allows the function to both compute a return value and transform an old state in a single step.
-The function returns a pair in which the first element is the return value, and the second element is the new state; {anchorName modify}`modify` just adds the constructor of {anchorName modify}`Unit` to the pair used in {anchorName modify}`modifyGet`:
+타입 클래스에는 {anchorName modify}`modify`와 비슷한 {anchorName modify}`modifyGet`이라는 함수가 있다. 이 함수를 쓰면 하나의 함수로 반환값을 계산하면서 이전 상태를 새 상태로 바꿀 수 있다. 넘겨주는 함수는 첫 번째 원소가 반환값이고 두 번째 원소가 새 상태인 쌍을 반환한다. {anchorName modify}`modify`는 {anchorName modify}`modifyGet`에 쓰이는 쌍에서 반환값 자리에 {anchorName modify}`Unit`의 생성자를 넣는다.
 
 ```anchor modify
 def modify [MonadState σ m] (f : σ → σ) : m Unit :=
   modifyGet fun s => ((), f s)
 ```
 
-The definition of {anchorName MonadState}`MonadState` is as follows:
+{anchorName MonadState}`MonadState`의 정의는 다음과 같다.
 
 ```anchor MonadState
 class MonadState (σ : outParam (Type u)) (m : Type u → Type v) :
@@ -515,87 +454,66 @@ class MonadState (σ : outParam (Type u)) (m : Type u → Type v) :
   set : σ → m PUnit
   modifyGet : (σ → α × σ) → m α
 ```
-{anchorName MonadState}`PUnit` is a version of the {anchorName modify}`Unit` type that is universe-polymorphic to allow it to be in {anchorTerm MonadState}`Type u` instead of {anchorTerm MonadState}`Type`.
-While it would be possible to provide a default implementation of {anchorName MonadState}`modifyGet` in terms of {anchorName MonadState}`get` and {anchorName MonadState}`set`, it would not admit the optimizations that make {anchorName MonadState}`modifyGet` useful in the first place, rendering the method useless.
+{anchorName MonadState}`PUnit`은 {anchorName modify}`Unit`에 유니버스 다형성을 더한 타입이다. 따라서 {anchorTerm MonadState}`Type`에만 속하는 대신 {anchorTerm MonadState}`Type u`에 속할 수 있다. {anchorName MonadState}`get`과 {anchorName MonadState}`set`으로 {anchorName MonadState}`modifyGet`의 기본 구현을 제공할 수도 있지만 그러면 애초에 {anchorName MonadState}`modifyGet`를 유용하게 해 주는 최적화를 적용할 수 없어 메서드를 따로 두는 의미가 사라진다.
 
-# {lit}`Of` Classes and {lit}`The` Functions
+# {lit}`Of` 클래스와 {lit}`The` 함수
 %%%
 tag := "of-and-the"
 %%%
 
-Thus far, each monad type class that takes extra information, like the type of exceptions for {anchorName MonadExcept}`MonadExcept` or the type of the state for {anchorName MonadState}`MonadState`, has this type of extra information as an output parameter.
-For simple programs, this is generally convenient, because a monad that combines one use each of {anchorName MonadStateT}`StateT`, {anchorName m}`ReaderT`, and {anchorName ExceptT}`ExceptT` has only a single state type, environment type, and exception type.
-As monads grow in complexity, however, they may involve multiple states or errors types.
-In this case, the use of an output parameter makes it impossible to target both states in the same {kw}`do`-block.
+지금까지 다룬 모나드 타입 클래스에서 {anchorName MonadExcept}`MonadExcept`의 예외 타입이나 {anchorName MonadState}`MonadState`의 상태 타입처럼 부가 정보가 필요하면 그 타입을 출력 매개변수로 삼았다. 간단한 프로그램에서는 대체로 편리하다. {anchorName MonadStateT}`StateT`, {anchorName m}`ReaderT`, {anchorName ExceptT}`ExceptT`를 한 번씩 조합한 모나드는 상태 타입, 환경 타입, 예외 타입이 하나씩뿐이기 때문이다. 그러나 모나드가 복잡해지면 상태나 오류의 타입이 여러 개일 수 있다. 이때 출력 매개변수를 쓰면 같은 {kw}`do` 블록에서 두 상태를 각각 지정해 쓸 수 없다.
 
-For these cases, there are additional type classes in which the extra information is not an output parameter.
-These versions of the type classes use the word {lit}`Of` in the name.
-For example, {anchorName getTheType}`MonadStateOf` is like {anchorName MonadState}`MonadState`, but without an {anchorName MonadState}`outParam` modifier.
+이런 경우를 위해 부가 정보를 출력 매개변수로 삼지 않는 타입 클래스도 있다. 이 버전들의 이름에는 {lit}`Of`가 붙는다. 예를 들어 {anchorName getTheType}`MonadStateOf`는 {anchorName MonadState}`MonadState`와 비슷하지만 {anchorName MonadState}`outParam` 지정자가 없다.
 
-Instead of an {anchorName MonadState}`outParam`, these classes use a {anchorName various}`semiOutParam` for their respective state, environment, or exception types.
-Like an {anchorName MonadState}`outParam`, a {anchorName various}`semiOutParam` is not required be known before Lean begins the process of searching for an instance.
-However, there is an important difference: {anchorName MonadState}`outParam`s are ignored during the search for an instance, and as a result they are truly outputs.
-If an {anchorName MonadState}`outParam` is known prior to the search, then Lean merely checks that the result of the search is the same as what was known.
-On the other hand, a {anchorName various}`semiOutParam` that is known prior to the start of the search can be used to narrow down candidates, just like an input parameter.
+이 클래스들은 상태, 환경, 예외의 타입에 {anchorName MonadState}`outParam` 대신 {anchorName various}`semiOutParam`을 쓴다. {anchorName MonadState}`outParam`처럼 {anchorName various}`semiOutParam`도 Lean이 인스턴스 탐색을 시작하기 전에 값이 정해져 있을 필요가 없다. 하지만 중요한 차이가 있다. 탐색 중에는 {anchorName MonadState}`outParam`을 무시하므로 이는 말 그대로 출력이다. 탐색 전에 {anchorName MonadState}`outParam` 값이 알려져 있어도 Lean은 탐색 결과가 이미 알던 값과 같은지만 검사한다. 반면 탐색 전에 값이 알려진 {anchorName various}`semiOutParam`은 입력 매개변수처럼 후보를 좁히는 데 쓸 수 있다.
 
-When a state monad's state type is an {anchorName MonadState}`outParam`, then each monad can have at most one type of state.
-This is convenient, because it improves type inference: the state type can be inferred in more circumstances.
-This is also inconvenient, because a monad built from multiple uses of {anchorName countLetters}`StateT` cannot provide a useful {anchorName modify}`MonadState` instance.
-Using {anchorName modifyTheType}`MonadStateOf`, however, causes Lean to take the state type into account when it is available to select which instance to use, so one monad may provide multiple types of state.
-The downside of this is that the resulting instance may not be the one that was intended when the state type has not been specified explicitly enough, which can lead to confusing error messages.
+상태 모나드에서 상태 타입이 {anchorName MonadState}`outParam`이면 한 모나드에는 많아야 하나의 상태 타입만 있을 수 있다. 더 많은 상황에서 상태 타입을 추론할 수 있어 편리하지만, {anchorName countLetters}`StateT`를 여러 번 적용한 모나드에는 쓸 만한 {anchorName modify}`MonadState` 인스턴스를 제공하기 어렵다는 단점도 있다. {anchorName modifyTheType}`MonadStateOf`를 쓰면 상태 타입이 알려져 있을 때 Lean이 이를 고려해 인스턴스를 고르므로 한 모나드가 여러 타입의 상태를 제공할 수 있다. 다만 상태 타입을 충분히 명시하지 않으면 의도와 다른 인스턴스를 고를 수 있어 오류 메시지를 이해하기 어려울 때도 있다.
 
-Similarly, there are versions of the type class methods that accept the type of the extra information as an _explicit_, rather than implicit, argument.
-For {anchorName modifyTheType}`MonadStateOf`, there are {anchorTerm getTheType}`getThe` with type
+마찬가지로 부가 정보의 타입을 암시적 인수가 아닌 _명시적_ 인수로 받는 메서드도 있다. {anchorName modifyTheType}`MonadStateOf`에는 다음 타입의 {anchorTerm getTheType}`getThe`가 있고
 ```anchorTerm getTheType
 (σ : Type u) → {m : Type u → Type v} → [MonadStateOf σ m] → m σ
 ```
-and {anchorTerm modifyTheType}`modifyThe` with type
+다음 타입의 {anchorTerm modifyTheType}`modifyThe`도 있다.
 ```anchorTerm modifyTheType
 (σ : Type u) → {m : Type u → Type v} → [MonadStateOf σ m] → (σ → σ) → m PUnit
 ```
-There is no {lit}`setThe` because the type of the new state is enough to decide which surrounding state monad transformer to use.
+{lit}`setThe`는 없다. 새 상태의 타입만으로 바깥쪽의 어떤 상태 모나드 변환기를 쓸지 결정할 수 있기 때문이다.
 
-In the Lean standard library, there are instances of the non-{lit}`Of` versions of the classes defined in terms of the instances of the versions with {lit}`Of`.
-In other words, implementing the {lit}`Of` version yields implementations of both.
-It's generally a good idea to implement the {lit}`Of` version, and then start writing programs using the non-{lit}`Of` versions of the class, transitioning to the {lit}`Of` version if the output parameter becomes inconvenient.
+Lean 표준 라이브러리는 이름에 {lit}`Of`가 없는 클래스의 인스턴스를 {lit}`Of`가 붙은 버전의 인스턴스로 정의한다. 따라서 {lit}`Of`가 붙은 버전만 구현하면 양쪽 구현을 모두 얻는다. 보통은 {lit}`Of`가 붙은 버전을 구현한 뒤 프로그램 자체는 {lit}`Of`가 없는 클래스로 작성하는 편이 좋다. 출력 매개변수가 불편해질 때 {lit}`Of`가 붙은 버전으로 바꾸면 된다.
 
-# Transformers and {lit}`Id`
+# 변환기와 {lit}`Id`
 %%%
 tag := "transformers-and-Id"
 %%%
 
-The identity monad {anchorName various}`Id` is the monad that has no effects whatsoever, to be used in contexts that expect a monad for some reason but where none is actually necessary.
-Another use of {anchorName various}`Id` is to serve as the bottom of a stack of monad transformers.
-For instance, {anchorTerm StateTDoubleB}`StateT σ Id` works just like {anchorTerm set (module:=Examples.Monads)}`State σ`.
+항등 모나드 {anchorName various}`Id`는 아무 효과도 없는 모나드다. 모나드를 요구하지만 실제로는 효과가 필요 없는 문맥에서 쓴다. {anchorName various}`Id`의 또 다른 용도는 모나드 변환기 스택의 바닥이 되는 것이다. 예를 들어 {anchorTerm StateTDoubleB}`StateT σ Id`는 {anchorTerm set (module:=Examples.Monads)}`State σ`와 똑같이 동작한다.
 
 
-# Exercises
+# 연습문제
 %%%
 tag := "monad-transformer-exercises"
 %%%
 
-## Monad Contract
+## 모나드 법칙
 %%%
-tag := none
-%%%
-
-Using pencil and paper, check that the rules of the monad transformer contract are satisfied for each monad transformer in this section.
-
-## Logging Transformer
-%%%
-tag := none
+tag := "Functional-Programming-in-Lean--Monad-Transformers--A-Monad-Construction-Kit--Exercises--Monad-Contract"
 %%%
 
-Define a monad transformer version of {anchorName WithLog (module:=Examples.Monads)}`WithLog`.
-Also define the corresponding type class {lit}`MonadWithLog`, and write a program that combines logging and exceptions.
+종이와 연필로 이 절에 나온 각 모나드 변환기가 모나드 변환기 법칙을 만족하는지 확인하라.
 
-## Counting Files
+## 로그 기록 변환기
 %%%
-tag := none
+tag := "Functional-Programming-in-Lean--Monad-Transformers--A-Monad-Construction-Kit--Exercises--Logging-Transformer"
 %%%
 
-Modify {lit}`doug`'s monad with {anchorName MonadStateT}`StateT` such that it counts the number of directories and files seen.
-At the end of execution, it should display a report like:
+{anchorName WithLog (module:=Examples.Monads)}`WithLog`를 모나드 변환기로 정의하라. 대응하는 타입 클래스 {lit}`MonadWithLog`도 정의하고, 로그 기록과 예외를 결합하는 프로그램을 작성하라.
+
+## 파일 수 세기
+%%%
+tag := "Functional-Programming-in-Lean--Monad-Transformers--A-Monad-Construction-Kit--Exercises--Counting-Files"
+%%%
+
+{lit}`doug`의 모나드에 {anchorName MonadStateT}`StateT`를 추가해 방문한 디렉터리 수와 파일 수를 세도록 수정하라. 실행이 끝나면 다음과 비슷한 보고서를 표시해야 한다.
 ```
   Viewed 38 files in 5 directories.
 ```

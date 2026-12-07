@@ -20,25 +20,25 @@ set_option verso.exampleProject "../examples"
 set_option verso.exampleModule "Hello"
 
 
-#doc (Manual) "Getting to Know Lean" =>
+#doc (Manual) "Lean과 친해지기" =>
 %%%
+file := "Getting-to-Know-Lean"
 tag := "getting-to-know"
 %%%
 
-According to tradition, a programming language should be introduced by compiling and running a program that displays {moduleTerm}`"Hello, world!"` on the console.
-This simple program ensures that the language tooling is installed correctly and that the programmer is able to run the compiled code.
+새 프로그래밍 언어를 소개할 때는 전통적으로 콘솔에 {moduleTerm}`"Hello, world!"`를 출력하는 프로그램을 컴파일하고 실행한다.
+이 간단한 프로그램으로 개발 도구를 제대로 설치했는지, 컴파일한 코드를 실행할 수 있는지 확인한다.
 
-Since the 1970s, however, programming has changed.
-Today, compilers are typically integrated into text editors, and the programming environment offers feedback as the program is written.
-Lean is no exception: it implements an extended version of the Language Server Protocol that allows it to communicate with a text editor and provide feedback as the user types.
+하지만 1970년대 이후 프로그래밍 방식도 달라졌다.
+오늘날에는 대개 컴파일러가 텍스트 편집기와 연동되어 코드를 작성하는 동안 개발 환경에서 피드백을 받을 수 있다.
+Lean도 마찬가지다. Lean은 *언어 서버 프로토콜*(language server protocol)을 확장해 구현했다. 이 프로토콜을 통해 편집기와 통신하면서 사용자가 코드를 입력하는 즉시 피드백을 제공한다.
 
-Languages as varied as Python, Haskell, and JavaScript offer a read-eval-print-loop (REPL), also known as an interactive toplevel or a browser console, in which expressions or statements can be entered.
-The language then computes and displays the result of the user's input.
-Lean, on the other hand, integrates these features into the interaction with the editor, providing commands that cause the text editor to display feedback integrated into the program text itself.
-This chapter provides a short introduction to interacting with Lean in an editor, while {ref "hello-world"}[Hello, World!] describes how to use Lean traditionally from the command line in batch mode.
+Python, Haskell, JavaScript처럼 서로 다른 언어에서도 식이나 문장을 입력할 수 있는 *읽기·평가·출력 루프*(read-eval-print-loop, REPL)를 제공한다. 대화형 최상위 환경이나 브라우저 콘솔이라는 이름으로도 접할 수 있다.
+사용자가 입력한 내용을 바탕으로 언어 처리기가 결과를 계산해서 보여 준다.
+Lean에서는 이런 기능을 편집기 안에서 쓴다. Lean 명령을 입력하면 편집기가 프로그램의 해당 위치에 피드백을 표시한다.
+이 장에서는 편집기 안에서 Lean과 상호작용하는 방법을 간략히 살펴본다. {ref "hello-world"}[안녕, 세상아!]에서는 명령줄에서 일괄 처리 모드로 Lean을 실행하는 전통적인 방법을 설명한다.
 
-It is best if you read this book with Lean open in your editor, following along and typing in each example. Please play with the
-examples, and see what happens!
+이 책을 읽을 때는 편집기에 Lean을 열어 두고 예제를 하나씩 직접 입력해 보는 것이 좋다. 예제를 이리저리 바꾸며 어떤 일이 일어나는지 살펴보자!
 
 {include 1 FPLean.GettingToKnow.Evaluating}
 

@@ -21,42 +21,43 @@ set_option verso.exampleModule "Examples.Classes"
 
 set_option pp.rawOnError true
 
-#doc (Manual) "Overloading and Type Classes" =>
+#doc (Manual) "오버로딩과 타입 클래스" =>
 %%%
+file := "Overloading-and-Type-Classes"
 tag := "type-classes"
 %%%
 
-In many languages, the built-in datatypes get special treatment.
-For example, in C and Java, {lit}`+` can be used to add {c}`float`s and {c}`int`s, but not arbitrary-precision numbers from a third-party library.
-Similarly, numeric literals can be used directly for the built-in types, but not for user-defined number types.
-Other languages provide an {deftech}_overloading_ mechanism for operators, where the same operator can be given a meaning for a new type.
-In these languages, such as C++ and C#, a wide variety of built-in operators can be overloaded, and the compiler uses the type checker to select a particular implementation.
+많은 언어가 내장 데이터 타입을 특별하게 취급한다.
+예를 들어 C와 Java에서 {lit}`+`로 {c}`float` 값끼리 또는 {c}`int` 값끼리 더할 수 있지만, 외부 라이브러리의 임의 정밀도 수를 더할 수는 없다.
+수 리터럴도 내장 타입에는 그대로 쓸 수 있지만 사용자가 정의한 수 타입에는 쓸 수 없다.
+다른 언어에서는 같은 연산자에 새 타입에 맞는 의미를 부여하는 {termAnchor "--tech-term-overloading"}[]{deftech (key := "overloading")}[*오버로딩*](overloading)을 지원한다.
+C++와 C# 같은 언어에서는 다양한 내장 연산자를 오버로딩할 수 있고, 컴파일러는 타입 검사기를 이용해 어느 구현을 쓸지 선택한다.
 
-In addition to numeric literals and operators, many languages allow overloading of functions or methods.
-In C++, Java, C# and Kotlin, multiple implementations of a method are allowed, with differing numbers and types of arguments.
-The compiler uses the number of arguments and their types to determine which overload was intended.
+많은 언어에서 수 리터럴과 연산자 외에 함수나 메서드도 오버로딩할 수 있다.
+C++, Java, C#, Kotlin에서는 인수의 개수나 타입을 달리해 한 메서드를 여러 가지로 구현할 수 있다.
+컴파일러는 인수의 개수와 타입으로 프로그래머가 어느 구현을 호출하려 했는지 판단한다.
 
-Function and operator overloading has a key limitation: polymorphic functions can't restrict their type arguments to types for which a given overload exists.
-For example, an overloaded method might be defined for strings, byte arrays, and file pointers, but there's no way to write a second method that works for any of these.
-Instead, this second method must itself be overloaded for each type that has an overload of the original method, resulting in many boilerplate definitions instead of a single polymorphic definition.
-Another consequence of this restriction is that some operators (such as equality in Java) end up being defined for _every_ combination of arguments, even when it is not necessarily sensible to do so.
-If programmers are not very careful, this can lead to programs that crash at runtime or silently compute an incorrect result.
+함수와 연산자를 이런 식으로 오버로딩하면 중요한 제약이 생긴다. 다형적 함수의 타입 인수를 특정 오버로딩이 정의된 타입들로 한정할 수 없다.
+예를 들어 한 메서드를 문자열, 바이트 배열, 파일 포인터에 대해 각각 정의했다고 하자. 이 셋 중 어느 타입이든 받아들이는 두 번째 메서드를 하나로 작성할 방법이 없다.
+첫 번째 메서드를 오버로딩한 타입마다 두 번째 메서드도 따로 오버로딩해야 한다. 다형적 정의 하나로 끝날 자리에 비슷비슷한 정의가 여럿 필요해진다.
+이 제약 때문에 Java의 동등성 검사처럼 의미가 있는지와 무관하게 가능한 _모든_ 인수 조합에 대해 정의되는 연산자도 있다.
+주의하지 않으면 프로그램이 실행 도중 중단되거나 잘못된 결과를 아무 경고 없이 내놓을 수 있다.
 
-Lean implements overloading using a mechanism called {deftech}_type classes_, pioneered in Haskell, that allows overloading of operators, functions, and literals in a manner that works well with polymorphism.
-A type class describes a collection of overloadable operations.
-To overload these operations for a new type, an _instance_ is created that contains an implementation of each operation for the new type.
-For example, a type class named {anchorName chapterIntro}`Add` describes types that allow addition, and an instance of {anchorTerm chapterIntro}`Add` for {anchorTerm chapterIntro}`Nat` provides an implementation of addition for {anchorTerm chapterIntro}`Nat`.
+Lean은 Haskell에서 처음 선보인 {termAnchor "--tech-term-type-classes"}[]{deftech (key := "type classes")}[*타입 클래스*](type class)를 사용해 오버로딩을 구현한다. 이 방식은 연산자와 함수, 리터럴의 오버로딩을 다형성과 자연스럽게 결합한다.
+타입 클래스는 오버로딩할 수 있는 연산들을 한데 묶어 기술한다.
+새 타입에 대해 이 연산들을 오버로딩하려면, 그 타입에 맞게 각 연산을 구현해 담은 *인스턴스*(instance)를 만든다.
+예를 들어 {anchorName chapterIntro}`Add`라는 타입 클래스는 덧셈이 가능한 타입을 나타낸다. {anchorTerm chapterIntro}`Nat`에 대한 {anchorTerm chapterIntro}`Add` 인스턴스는 {anchorTerm chapterIntro}`Nat`의 덧셈을 구현한다.
 
-The terms _class_ and _instance_ can be confusing for those who are used to object-oriented languages, because they are not closely related to classes and instances in object-oriented languages.
-However, they do share common roots: in everyday language, the term “class” refers to a group that shares some common attributes.
-While classes in object-oriented programming certainly describe groups of objects with common attributes, the term additionally refers to a specific mechanism in a programming language for describing such a group.
-Type classes are also a means of describing types that share common attributes (namely, implementations of certain operations), but they don't really have anything else in common with classes as found in object-oriented programming.
+객체 지향 언어에 익숙하다면 _클래스_와 _인스턴스_라는 말이 혼동을 일으킬 수 있다. 객체 지향 언어의 클래스 및 인스턴스와 여기서 쓰는 용어는 그리 가까운 개념이 아니다.
+다만 말의 뿌리는 같다. 일상에서 ‘클래스’는 공통된 속성을 가진 무리를 가리킨다.
+객체 지향 프로그래밍에서 클래스는 실제로 공통 속성을 가진 객체의 무리를 나타내면서 동시에 그 무리를 기술하는 언어의 특정 기능을 가리킨다.
+타입 클래스도 공통 속성, 곧 특정 연산의 구현을 갖춘 타입들을 기술하는 수단이다. 그 점을 제외하면 객체 지향 프로그래밍의 클래스와 닮은 점은 거의 없다.
 
-A Lean type class is much more analogous to a Java or C# _interface_.
-Both type classes and interfaces describe a conceptually related set of operations that are implemented for a type or collection of types.
-Similarly, an instance of a type class is akin to the code in a Java or C# class that is prescribed by the implemented interfaces, rather than an instance of a Java or C# class.
-Unlike Java or C#'s interfaces, types can be given instances for type classes that the author of the type does not have access to.
-In this way, they are very similar to Rust traits.
+Lean의 타입 클래스에 훨씬 가까운 개념은 Java나 C#의 _인터페이스_다.
+둘 다 개념상 관련 있는 연산들을 묶어 기술하며, 하나 또는 여러 타입에 대해 이 연산들을 구현한다.
+타입 클래스의 인스턴스도 Java나 C#의 클래스에서 생성한 객체보다는, 그 클래스가 채택한 인터페이스의 요구를 충족하도록 작성한 코드에 가깝다.
+다만 Java나 C#의 인터페이스와 달리, 타입을 처음 작성한 사람이 접근할 수 없었던 타입 클래스에도 그 타입의 인스턴스를 만들어 줄 수 있다.
+이 점에서는 Rust의 트레이트와 무척 비슷하다.
 
 {include 1 FPLean.TypeClasses.Pos}
 

@@ -272,6 +272,22 @@ block_extension Block.leanOutput (severity : MessageSeverity) (message : String)
           else html
         pure <| wrap html%{<div class={getClass sev}><pre>{txt}</pre></div>}
 
+/- Preserve the published fragment for a glossary term whose displayed name is translated. -/
+inline_extension Inline.termAnchor (fragment : String) where
+  data := .str fragment
+  traverse _ _ _ := pure none
+  toTeX := some fun _ _ _ _ => pure .empty
+  toHtml := some fun _ _ data _ => do
+    let .str fragment := data | return .empty
+    pure html%{<span id={fragment}></span>}
+
+@[role_expander termAnchor]
+meta def termAnchor : RoleExpander
+  | args, inls => do
+    let fragment ← ArgParse.run (.positional `fragment .string) args
+    unless inls.isEmpty do throwError "Expected an empty anchor"
+    return #[← ``(Inline.other (Inline.termAnchor $(quote fragment)) #[])]
+
 @[role_expander kw]
 meta def kw : RoleExpander
   | args, inls => do

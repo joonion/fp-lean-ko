@@ -10,30 +10,28 @@ open FPLean
 set_option verso.exampleProject "../examples"
 set_option verso.exampleModule "Examples.FunctorApplicativeMonad"
 
-#doc (Manual) "Alternatives" =>
+#doc (Manual) "대안 선택" =>
 %%%
+file := "Alternatives"
 tag := "alternative"
 %%%
 
 
-# Recovery from Failure
+# 실패에서 복구하기
 %%%
 tag := "alternative-recovery"
 %%%
 
-{anchorName Validate}`Validate` can also be used in situations where there is more than one way for input to be acceptable.
-For the input form {anchorName RawInput}`RawInput`, an alternative set of business rules that implement conventions from a legacy system might be the following:
+입력이 여러 조건 중 하나만 충족해도 되는 상황에서도 {anchorName Validate}`Validate`를 쓸 수 있다. 입력 양식 {anchorName RawInput}`RawInput`에 기존 시스템의 관례를 반영한다면 앞서 본 업무 규칙 대신 다음 규칙을 적용할 수 있다.
 
- 1. All human users must provide a birth year that is four digits.
- 2. Users born prior to 1970 do not need to provide names, due to incomplete older records.
- 3. Users born after 1970 must provide names.
- 4. Companies should enter {anchorTerm checkCompany}`"FIRM"` as their year of birth and provide a company name.
+ 1. 개인 사용자는 모두 출생 연도를 네 자리 수로 입력해야 한다.
+ 2. 오래된 기록은 불완전하므로 1970년 이전에 태어난 사용자는 이름을 입력하지 않아도 된다.
+ 3. 1970년 이후에 태어난 사용자는 이름을 입력해야 한다.
+ 4. 회사는 출생 연도에 {anchorTerm checkCompany}`"FIRM"`을 입력하고 회사 이름을 적어야 한다.
 
-No particular provision is made for users born in 1970.
-It is expected that they will either give up, lie about their year of birth, or call.
-The company considers this an acceptable cost of doing business.
+정작 1970년에 태어난 사용자를 위한 규정은 따로 없다. 이들은 입력을 포기하거나, 출생 연도를 속이거나, 전화를 걸 것으로 예상한다. 회사는 이 정도는 사업을 하면서 감수할 만한 비용이라고 여긴다.
 
-The following inductive type captures the values that can be produced from these stated rules:
+이 규칙에 따라 얻을 수 있는 값은 다음 귀납적 타입으로 나타낼 수 있다.
 
 ```anchor LegacyCheckedInput
 abbrev NonEmptyString := {s : String // s ≠ ""}
@@ -53,9 +51,7 @@ inductive LegacyCheckedInput where
 deriving Repr
 ```
 
-A validator for these rules is more complicated, however, as it must address all three cases.
-While it can be written as a series of nested {kw}`if` expressions, it's easier to design the three cases independently and then combine them.
-This requires a means of recovering from failure while preserving error messages:
+검증기는 세 경우를 모두 처리해야 하므로 조금 더 복잡하다. {kw}`if` 식을 여러 겹 중첩할 수도 있지만, 세 경우를 따로 설계한 다음 조합하는 편이 쉽다. 그러려면 오류 메시지를 보존하면서 실패에서 복구할 방법이 필요하다.
 
 ```anchor ValidateorElse
 def Validate.orElse
@@ -70,26 +66,22 @@ def Validate.orElse
     | .errors errs2 => .errors (errs1 ++ errs2)
 ```
 
-This pattern of recovery from failures is common enough that Lean has built-in syntax for it, attached to a type class named {anchorName OrElse}`OrElse`:
+이런 실패 복구 패턴은 자주 쓰이므로 Lean에는 {anchorName OrElse}`OrElse`라는 타입 클래스에 연결된 전용 구문이 있다.
 
 ```anchor OrElse
 class OrElse (α : Type) where
   orElse : α → (Unit → α) → α
 ```
-The expression {anchorTerm OrElseSugar}`E1 <|> E2` is short for {anchorTerm OrElseSugar}`OrElse.orElse E1 (fun () => E2)`.
-An instance of {anchorName OrElse}`OrElse` for {anchorName Validate}`Validate` allows this syntax to be used for error recovery:
+식 {anchorTerm OrElseSugar}`E1 <|> E2`는 {anchorTerm OrElseSugar}`OrElse.orElse E1 (fun () => E2)`을 줄여 쓴 것이다. {anchorName Validate}`Validate`에 {anchorName OrElse}`OrElse` 인스턴스를 정의하면 이 구문을 오류 복구에 쓸 수 있다.
 
 ```anchor OrElseValidate
 instance : OrElse (Validate ε α) where
   orElse := Validate.orElse
 ```
 
-The validator for {anchorName LegacyCheckedInput}`LegacyCheckedInput` can be built from a validator for each constructor.
-The rules for a company state that the birth year should be the string {anchorTerm checkCompany}`"FIRM"` and that the name should be non-empty.
-The constructor {anchorName names1}`LegacyCheckedInput.company`, however, has no representation of the birth year at all, so there's no easy way to carry it out using {anchorTerm checkCompanyProv}`<*>`.
-The key is to use a function with {anchorTerm checkCompanyProv}`<*>` that ignores its argument.
+{anchorName LegacyCheckedInput}`LegacyCheckedInput`의 각 생성자에 맞는 검증기를 조합해 전체 검증기를 만들 수 있다. 회사라면 출생 연도가 문자열 {anchorTerm checkCompany}`"FIRM"`이어야 하고 이름은 비어 있으면 안 된다. 그런데 {anchorName names1}`LegacyCheckedInput.company` 생성자에는 출생 연도를 담는 자리 자체가 없어 {anchorTerm checkCompanyProv}`<*>`만으로는 이 규칙을 구현하기가 까다롭다. 방법은 인수를 무시하는 함수를 {anchorTerm checkCompanyProv}`<*>`와 함께 쓰는 것이다.
 
-Checking that a Boolean condition holds without recording any evidence of this fact in a type can be accomplished with {anchorName checkThat}`checkThat`:
+불리언 조건이 성립하는지만 검사하고 타입에 그 증거를 기록할 필요가 없다면 {anchorName checkThat}`checkThat`을 쓸 수 있다.
 
 ```anchor checkThat
 def checkThat (condition : Bool)
@@ -97,7 +89,7 @@ def checkThat (condition : Bool)
     Validate (Field × String) Unit :=
   if condition then pure () else reportError field msg
 ```
-This definition of {anchorName checkCompanyProv}`checkCompany` uses {anchorName checkCompanyProv}`checkThat`, and then throws away the resulting {anchorName checkThat}`Unit` value:
+다음 {anchorName checkCompanyProv}`checkCompany` 정의에서는 {anchorName checkCompanyProv}`checkThat`으로 검사한 뒤 결과로 나온 {anchorName checkThat}`Unit` 값을 버린다.
 
 ```anchor checkCompanyProv
 def checkCompany (input : RawInput) :
@@ -108,18 +100,15 @@ def checkCompany (input : RawInput) :
     checkName input.name
 ```
 
-However, this definition is quite noisy.
-It can be simplified in two ways.
-The first is to replace the first use of {anchorTerm checkCompanyProv}`<*>` with a specialized version that automatically ignores the value returned by the first argument, called {anchorTerm checkCompany}`*>`.
-This operator is also controlled by a type class, called {anchorName ClassSeqRight}`SeqRight`, and {anchorTerm seqRightSugar}`E1 *> E2` is syntactic sugar for {anchorTerm seqRightSugar}`SeqRight.seqRight E1 (fun () => E2)`:
+이 정의는 조금 번잡하다. 두 가지 방법으로 간단히 해 보자. 먼저 첫 번째 {anchorTerm checkCompanyProv}`<*>`를 첫 인수의 결과값을 알아서 버리는 전용 연산자 {anchorTerm checkCompany}`*>`로 바꾼다. 이 연산자도 {anchorName ClassSeqRight}`SeqRight`라는 타입 클래스에서 동작을 정하며, {anchorTerm seqRightSugar}`E1 *> E2`는 {anchorTerm seqRightSugar}`SeqRight.seqRight E1 (fun () => E2)`를 짧게 쓴 구문이다.
 
 ```anchor ClassSeqRight
 class SeqRight (f : Type → Type) where
   seqRight : f α → (Unit → f β) → f β
 ```
-There is a default implementation of {anchorName ClassSeqRight}`seqRight` in terms of {anchorName fakeSeq}`seq`: {lit}`seqRight (a : f α) (b : Unit → f β) : f β := pure (fun _ x => x) <*> a <*> b ()`.
+{anchorName ClassSeqRight}`seqRight`의 기본 구현은 {anchorName fakeSeq}`seq`를 이용한다. 정의는 {lit}`seqRight (a : f α) (b : Unit → f β) : f β := pure (fun _ x => x) <*> a <*> b ()`이다.
 
-Using {anchorName ClassSeqRight}`seqRight`, {anchorName checkCompanyProv2}`checkCompany` becomes simpler:
+{anchorName ClassSeqRight}`seqRight`를 쓰면 {anchorName checkCompanyProv2}`checkCompany`가 더 간단해진다.
 
 ```anchor checkCompanyProv2
 def checkCompany (input : RawInput) :
@@ -128,10 +117,7 @@ def checkCompany (input : RawInput) :
     "birth year" "FIRM if a company" *>
   pure .company <*> checkName input.name
 ```
-One more simplification is possible.
-For every {anchorName ApplicativeExcept}`Applicative`, {anchorTerm ApplicativeLaws}`pure f <*> E` is equivalent to {anchorTerm ApplicativeLaws}`f <$> E`.
-In other words, using {anchorName fakeSeq}`seq` to apply a function that was placed into the {anchorName ApplicativeExtendsFunctorOne}`Applicative` type using {anchorName ApplicativeExtendsFunctorOne}`pure` is overkill, and the function could have just been applied using {anchorName ApplicativeLaws}`Functor.map`.
-This simplification yields:
+한 번 더 줄일 수 있다. 모든 {anchorName ApplicativeExcept}`Applicative`에서 {anchorTerm ApplicativeLaws}`pure f <*> E`는 {anchorTerm ApplicativeLaws}`f <$> E`와 동등하다. 즉 {anchorName ApplicativeExtendsFunctorOne}`pure`로 {anchorName ApplicativeExtendsFunctorOne}`Applicative` 타입 안에 넣은 함수를 적용할 때 굳이 {anchorName fakeSeq}`seq`를 쓸 필요가 없다. {anchorName ApplicativeLaws}`Functor.map`으로 바로 적용해도 된다. 이렇게 고친 결과는 다음과 같다.
 
 ```anchor checkCompany
 def checkCompany (input : RawInput) :
@@ -141,8 +127,7 @@ def checkCompany (input : RawInput) :
   .company <$> checkName input.name
 ```
 
-The remaining two constructors of {anchorName LegacyCheckedInput}`LegacyCheckedInput` use subtypes for their fields.
-A general-purpose tool for checking subtypes will make these easier to read:
+{anchorName LegacyCheckedInput}`LegacyCheckedInput`의 나머지 두 생성자는 필드에 서브타입을 쓴다. 서브타입을 검사하는 범용 도구가 있으면 이 두 경우의 검증기도 읽기 쉬워진다.
 
 ```anchor checkSubtype
 def checkSubtype {α : Type} (v : α) (p : α → Prop) [Decidable (p v)]
@@ -152,11 +137,9 @@ def checkSubtype {α : Type} (v : α) (p : α → Prop) [Decidable (p v)]
   else
     .errors { head := err, tail := [] }
 ```
-In the function's argument list, it's important that the type class {anchorTerm checkSubtype}`[Decidable (p v)]` occur after the specification of the arguments {anchorName checkSubtype}`v` and {anchorName checkSubtype}`p`.
-Otherwise, it would refer to an additional set of automatic implicit arguments, rather than to the manually-provided values.
-The {anchorName checkSubtype}`Decidable` instance is what allows the proposition {anchorTerm checkSubtype}`p v` to be checked using {kw}`if`.
+함수의 인수 목록에서 타입 클래스 {anchorTerm checkSubtype}`[Decidable (p v)]`는 반드시 인수 {anchorName checkSubtype}`v`와 {anchorName checkSubtype}`p`를 명시한 다음에 와야 한다. 그렇지 않으면 직접 지정한 값 대신 자동으로 생긴 별도의 암시적 인수를 가리키게 된다. {anchorName checkSubtype}`Decidable` 인스턴스가 있어야 {kw}`if`로 명제 {anchorTerm checkSubtype}`p v`를 검사할 수 있다.
 
-The two human cases do not need any additional tools:
+개인 사용자에 해당하는 두 경우에는 도구를 더 준비할 필요가 없다.
 
 ```anchor checkHumanBefore1970
 def checkHumanBefore1970 (input : RawInput) :
@@ -178,7 +161,7 @@ def checkHumanAfter1970 (input : RawInput) :
       checkName input.name
 ```
 
-The validators for the three cases can be combined using {anchorTerm OrElseSugar}`<|>`:
+{anchorTerm OrElseSugar}`<|>`를 쓰면 세 경우의 검증기를 조합할 수 있다.
 
 ```anchor checkLegacyInput
 def checkLegacyInput (input : RawInput) :
@@ -188,7 +171,7 @@ def checkLegacyInput (input : RawInput) :
   checkHumanAfter1970 input
 ```
 
-The successful cases return constructors of {anchorName LegacyCheckedInput}`LegacyCheckedInput`, as expected:
+검증에 성공하면 예상대로 {anchorName LegacyCheckedInput}`LegacyCheckedInput`의 생성자로 만든 값을 반환한다.
 ```anchor trollGroomers
 #eval checkLegacyInput ⟨"Johnny's Troll Groomers", "FIRM"⟩
 ```
@@ -208,7 +191,7 @@ Validate.ok (LegacyCheckedInput.humanBefore1970 1963 "Johnny")
 Validate.ok (LegacyCheckedInput.humanBefore1970 1963 "")
 ```
 
-The worst possible input returns all the possible failures:
+최악의 입력을 넣으면 발생할 수 있는 오류가 모두 나온다.
 ```anchor allFailures
 #eval checkLegacyInput ⟨"", "1970"⟩
 ```
@@ -222,30 +205,28 @@ Validate.errors
 ```
 
 
-# The {lit}`Alternative` Class
+# {lit}`Alternative` 클래스
 %%%
 tag := "Alternative"
 %%%
 
-Many types support a notion of failure and recovery.
-The {anchorName AlternativeMany}`Many` monad from the section on {ref "nondeterministic-search"}[evaluating arithmetic expressions in a variety of monads] is one such type, as is {anchorName AlternativeOption}`Option`.
-Both support failure without providing a reason (unlike, say, {anchorName ApplicativeExcept}`Except` and {anchorName Validate}`Validate`, which require some indication of what went wrong).
+실패와 복구를 표현할 수 있는 타입은 많다. {ref "nondeterministic-search"}[여러 모나드에서 산술식을 평가하는 예제]에서 살펴본 {anchorName AlternativeMany}`Many` 모나드가 한 예이고 {anchorName AlternativeOption}`Option`도 그렇다. 둘 다 이유를 밝히지 않고 실패할 수 있다. 무엇이 잘못되었는지 표시해야 하는 {anchorName ApplicativeExcept}`Except`이나 {anchorName Validate}`Validate`와는 이 점이 다르다.
 
-The {anchorName FakeAlternative}`Alternative` class describes applicative functors that have additional operators for failure and recovery:
+{anchorName FakeAlternative}`Alternative` 클래스는 실패와 복구를 위한 연산을 추가로 갖춘 애플리커티브 펑터를 나타낸다.
 
 ```anchor FakeAlternative
 class Alternative (f : Type → Type) extends Applicative f where
   failure : f α
   orElse : f α → (Unit → f α) → f α
 ```
-Just as implementors of {anchorTerm misc}`Add α` get {anchorTerm misc}`HAdd α α α` instances for free, implementors of {anchorName FakeAlternative}`Alternative` get {anchorName OrElse}`OrElse` instances for free:
+{anchorTerm misc}`Add α`를 구현하면 {anchorTerm misc}`HAdd α α α` 인스턴스가 자동으로 생기듯이 {anchorName FakeAlternative}`Alternative`를 구현하면 {anchorName OrElse}`OrElse` 인스턴스도 얻는다.
 
 ```anchor AltOrElse
 instance [Alternative f] : OrElse (f α) where
   orElse := Alternative.orElse
 ```
 
-The implementation of {anchorName FakeAlternative}`Alternative` for {anchorName ApplicativeOption}`Option` keeps the first non-{anchorName ApplicativeOption}`none` argument:
+{anchorName ApplicativeOption}`Option`의 {anchorName FakeAlternative}`Alternative` 구현은 {anchorName ApplicativeOption}`none`가 아닌 첫 번째 인수를 택한다.
 
 ```anchor AlternativeOption
 instance : Alternative Option where
@@ -254,7 +235,7 @@ instance : Alternative Option where
     | some x, _ => some x
     | none, y => y ()
 ```
-Similarly, the implementation for {anchorName AlternativeMany}`Many` follows the general structure of {moduleName (module := Examples.Monads.Many)}`Many.union`, with minor differences due to the laziness-inducing {anchorName guard}`Unit` parameters being placed differently:
+마찬가지로 {anchorName AlternativeMany}`Many`의 구현은 대체로 {moduleName (module := Examples.Monads.Many)}`Many.union`과 같은 구조다. 다만 평가를 미루기 위한 {anchorName guard}`Unit` 매개변수의 위치가 달라 세부 구현이 조금 다르다.
 
 ```anchor AlternativeMany
 def Many.orElse : Many α → (Unit → Many α) → Many α
@@ -266,8 +247,7 @@ instance : Alternative Many where
   orElse := Many.orElse
 ```
 
-Like other type classes, {anchorName FakeAlternative}`Alternative` enables the definition of a variety of operations that work for _any_ applicative functor that implements {anchorName FakeAlternative}`Alternative`.
-One of the most important is {anchorName guard}`guard`, which causes {anchorName guard}`failure` when a decidable proposition is false:
+다른 타입 클래스와 마찬가지로 {anchorName FakeAlternative}`Alternative`를 쓰면 {anchorName FakeAlternative}`Alternative`를 구현하는 _어떤_ 애플리커티브 펑터에서나 쓸 수 있는 연산을 여러 가지 정의할 수 있다. 그중 중요한 연산이 {anchorName guard}`guard`다. 결정 가능한 명제가 거짓일 때 {anchorName guard}`failure`를 일으킨다.
 
 ```anchor guard
 def guard [Alternative f] (p : Prop) [Decidable p] : f Unit :=
@@ -275,8 +255,7 @@ def guard [Alternative f] (p : Prop) [Decidable p] : f Unit :=
     pure ()
   else failure
 ```
-It is very useful in monadic programs to terminate execution early.
-In {anchorName evenDivisors}`Many`, it can be used to filter out a whole branch of a search, as in the following program that computes all even divisors of a natural number:
+모나드 프로그램에서는 실행을 일찍 끝낼 수 있으면 무척 유용하다. {anchorName evenDivisors}`Many`에서는 이런 방식으로 탐색의 한 분기 전체를 걸러 낼 수 있다. 다음 프로그램은 자연수의 약수 중 짝수인 것을 모두 구한다.
 
 ```anchor evenDivisors
 def Many.countdown : Nat → Many Nat
@@ -289,7 +268,7 @@ def evenDivisors (n : Nat) : Many Nat := do
   guard (n % k = 0)
   pure k
 ```
-Running it on {anchorTerm evenDivisors20}`20` yields the expected results:
+{anchorTerm evenDivisors20}`20`에 적용하면 예상한 결과가 나온다.
 ```anchor evenDivisors20
 #eval (evenDivisors 20).takeAll
 ```
@@ -298,23 +277,22 @@ Running it on {anchorTerm evenDivisors20}`20` yields the expected results:
 ```
 
 
-# Exercises
+# 연습문제
 %%%
 tag := "Alternative-exercises"
 %%%
 
-## Improve Validation Friendliness
+## 검증 결과를 더 이해하기 쉽게 전달하기
 %%%
-tag := none
+tag := "Functional-Programming-in-Lean--Functors___-Applicative-Functors___-and-Monads--Alternatives--Exercises--Improve-Validation-Friendliness"
 %%%
 
-The errors returned from {anchorName Validate}`Validate` programs that use {anchorTerm OrElseSugar}`<|>` can be difficult to read, because inclusion in the list of errors simply means that the error can be reached through _some_ code path.
-A more structured error report can be used to guide the user through the process more accurately:
+{anchorTerm OrElseSugar}`<|>`를 쓰는 {anchorName Validate}`Validate` 프로그램이 반환하는 오류는 읽기 어려울 수 있다. 목록에 오류가 들어 있다는 사실만으로는 _어떤_ 실행 경로에서 그 오류에 이를 수 있다는 것밖에 알 수 없다. 오류 보고에 구조를 더해 사용자가 문제를 바로잡을 수 있도록 더 정확하게 안내해 보자.
 
- * Replace the {anchorName Validate}`NonEmptyList` in {anchorName misc}`Validate.errors` with a bare type variable, and then update the definitions of the {anchorTerm ApplicativeValidate}`Applicative (Validate ε)` and {anchorTerm OrElseValidate}`OrElse (Validate ε α)` instances to require only that there be an {anchorTerm misc}`Append ε` instance available.
- * Define a function {anchorTerm misc}`Validate.mapErrors : Validate ε α → (ε → ε') → Validate ε' α` that transforms all the errors in a validation run.
- * Using the datatype {anchorName TreeError}`TreeError` to represent errors, rewrite the legacy validation system to track its path through the three alternatives.
- * Write a function {anchorTerm misc}`report : TreeError → String` that outputs a user-friendly view of the {anchorName TreeError}`TreeError`'s accumulated warnings and errors.
+ * {anchorName misc}`Validate.errors`의 {anchorName Validate}`NonEmptyList`를 타입 변수 하나로 바꾸고, {anchorTerm ApplicativeValidate}`Applicative (Validate ε)`와 {anchorTerm OrElseValidate}`OrElse (Validate ε α)` 인스턴스의 정의를 고쳐 {anchorTerm misc}`Append ε` 인스턴스만 요구하도록 하라.
+ * 한 번의 검증에서 얻은 모든 오류를 변환하는 함수 {anchorTerm misc}`Validate.mapErrors : Validate ε α → (ε → ε') → Validate ε' α`를 정의하라.
+ * 데이터 타입 {anchorName TreeError}`TreeError`로 오류를 표현하고, 기존 시스템의 검증 절차를 다시 작성해 세 대안 중 어느 경로를 거쳤는지 추적하라.
+ * {anchorName TreeError}`TreeError`에 모아 둔 경고와 오류를 사용자가 이해하기 쉽게 출력하는 함수 {anchorTerm misc}`report : TreeError → String`을 작성하라.
 
 ```anchor TreeError
 inductive TreeError where
