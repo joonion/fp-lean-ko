@@ -1,4 +1,5 @@
 import VersoManual
+import VersoServe.Static
 import FPLean
 
 open Verso.Genre Manual
@@ -76,8 +77,10 @@ r#"<script>
 })();
 </script>"#
 
+private def siteUrl := "https://fp-lean-ko.joonion.com/"
+
 /--
-Adds the canonical-URL redirect to every page in a generated site.
+Adds canonical metadata and the existing path redirect during the multi-page build.
 
 A host that serves a page from a URL other than the one it was generated for leaves the page's
 `base` element pointing at the wrong directory, so its stylesheets, scripts, and links resolve
@@ -85,19 +88,37 @@ against the wrong prefix. The script goes first in the `head`, ahead of those re
 
 The page's own path is the part that varies, so each page gets its own copy of the script.
 -/
-private partial def addCanonicalRedirects (dir : System.FilePath) (canonical : String) : IO Unit := do
+private partial def addPageMetadata
+    (dir : System.FilePath) (path url : String) : IO (List String) := do
   let page := dir / "index.html"
-  if !canonical.isEmpty && (← page.pathExists) then
+  let mut sitemapUrls := []
+  if ← page.pathExists then
     let html ← IO.FS.readFile page
-    IO.FS.writeFile page <| html.replace "<head>" ("<head>" ++ canonicalRedirectScript canonical)
+    let redirect := if path.isEmpty then "" else canonicalRedirectScript path
+    let metadata := s!"<link rel=\"canonical\" href=\"{url}\"><meta property=\"og:url\" content=\"{url}\">"
+    IO.FS.writeFile page <| html.replace "<head>" ("<head>" ++ redirect ++ metadata)
+    if path != "find/" && path != "search/" then
+      sitemapUrls := [url]
   for entry in ← dir.readDir do
     if ← entry.path.isDir then
-      addCanonicalRedirects entry.path (canonical ++ entry.fileName ++ "/")
+      let childPath := path ++ entry.fileName ++ "/"
+      let childUrl := url ++ VersoServe.percentEncode entry.fileName ++ "/"
+      sitemapUrls := (← addPageMetadata entry.path childPath childUrl) ++ sitemapUrls
+  return sitemapUrls
 
 open Verso.Genre.Manual in
-private def canonicalRedirects : ExtraStep := fun mode config _ _ =>
+private def publishMetadata : ExtraStep := fun mode config _ _ =>
   match mode with
-  | .multi => addCanonicalRedirects (config.destination / "html-multi") ""
+  | .multi => do
+    let output := config.destination / "html-multi"
+    let urls ← addPageMetadata output "" siteUrl
+    let entries := urls.mergeSort (· ≤ ·) |>.map fun url => s!"  <url><loc>{url}</loc></url>"
+    IO.FS.writeFile (output / "sitemap.xml") <|
+      "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" ++
+      "<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n" ++
+      String.intercalate "\n" entries ++ "\n</urlset>\n"
+    IO.FS.writeFile (output / "robots.txt") s!"User-agent: *\nAllow: /\nSitemap: {siteUrl}sitemap.xml\n"
+    IO.FS.writeFile (output / "404.html") (include_str "404.html")
   | .single => pure ()
 
-def main := manualMain (%doc FPLean) (config := config) (extraSteps := [canonicalRedirects])
+def main := manualMain (%doc FPLean) (config := config) (extraSteps := [publishMetadata])
