@@ -18,12 +18,14 @@ private def analytics := html%{
   "#}</script>
 }
 
+private def naverVerificationFile := "naver46a4b05ced11c23ee03dbdb69ce6f50f.html"
+
 def config : RenderConfig where
   emitTeX := false
   emitHtmlSingle := .no
   emitHtmlMulti := .immediately
   htmlDepth := 2
-  extraFiles := [("static", "static")]
+  extraFiles := [("static", "static"), (naverVerificationFile, naverVerificationFile)]
   extraCss := [
     r#"main .titlepage .authors > .author { display: block; }
        main .titlepage .authors > .author::after { content: none; }"#
