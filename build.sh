@@ -13,4 +13,5 @@ cd -- "$(dirname "$0")"
 (
     cd book
     lake exe fp-lean --depth 2 --without-html-single
+    python3 verify_publication.py
 )

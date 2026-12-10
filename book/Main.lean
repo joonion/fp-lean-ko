@@ -5,14 +5,18 @@ import FPLean
 open Verso.Genre Manual
 open Verso Code External
 
-def plausible := html%{
-    <script async src="https://plausible.io/js/pa-RTua_4FfKHhfAvAc3liZd.js"></script>
-    <script>{.raw r#"
-      window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},plausible.init=plausible.init||function(i){plausible.o=i||{}};
-      plausible.init()
-    "#}</script>
-  }
-
+private def analytics := html%{
+  <script id="book-analytics">{.raw r#"
+    if (location.hostname === "fp-lean-ko.joonion.com") {
+      window.dataLayer = window.dataLayer || [];
+      window.dataLayer.push({"gtm.start": Date.now(), event: "gtm.js"});
+      const tag = document.createElement("script");
+      tag.async = true;
+      tag.src = "https://www.googletagmanager.com/gtm.js?id=GTM-MLPJL5VL";
+      document.head.appendChild(tag);
+    }
+  "#}</script>
+}
 
 def config : RenderConfig where
   emitTeX := false
@@ -24,7 +28,7 @@ def config : RenderConfig where
     r#"main .titlepage .authors > .author { display: block; }
        main .titlepage .authors > .author::after { content: none; }"#
   ]
-  extraHead := #[plausible, html%{
+  extraHead := #[html%{
     <link rel="stylesheet" href="static/theme.css"/>
     <link rel="stylesheet" href="static/typography.css"/>
   }]
@@ -86,22 +90,51 @@ against the wrong prefix. The script goes first in the `head`, ahead of those re
 
 The page's own path is the part that varies, so each page gets its own copy of the script.
 -/
-private partial def addPageMetadata
-    (dir : System.FilePath) (path url : String) : IO (List String) := do
+private partial def addPageMetadata (descriptions : Lean.Json)
+    (dir : System.FilePath) (path url parentTitle : String) : IO (List String) := do
   let page := dir / "index.html"
   let mut sitemapUrls := []
+  let mut childParent := parentTitle
   if ← page.pathExists then
     let html ← IO.FS.readFile page
+    let [head, body] := html.splitOn "</head>"
+      | throw <| IO.userError s!"Missing or ambiguous head in {page}"
+    let [before, rest] := head.splitOn "<title>"
+      | throw <| IO.userError s!"Missing or ambiguous title in {page}"
+    let [shortTitle, afterTitle] := rest.splitOn "</title>"
+      | throw <| IO.userError s!"Malformed title in {page}"
+    -- Verso has already escaped this title for HTML text. Keep entities intact.
+    let shortTitle := " ".intercalate ((shortTitle.splitOn " ").filter (!·.isEmpty))
+    let title := if parentTitle.isEmpty then shortTitle else shortTitle ++ " | " ++ parentTitle
+    childParent := title
     let redirect := if path.isEmpty then "" else canonicalRedirectScript path
-    let metadata := s!"<link rel=\"canonical\" href=\"{url}\"><meta property=\"og:url\" content=\"{url}\">"
-    IO.FS.writeFile page <| html.replace "<head>" ("<head>" ++ redirect ++ metadata)
-    if path != "find/" && path != "search/" then
+    let mut metadata := s!"<link rel=\"canonical\" href=\"{url}\"><meta property=\"og:url\" content=\"{url}\">"
+    if path == "find/" || path == "search/" then
+      metadata := metadata ++ "<meta name=\"robots\" content=\"noindex\">"
+    else
       sitemapUrls := [url]
+      -- Custom preview depths may split sections that have no publication description.
+      if let .ok desc := descriptions.getObjValAs? String ("/" ++ path) then
+        let tags := html%{
+          <meta name="description" content={desc}/>
+          <meta property="og:description" content={desc}/>
+          <meta property="og:locale" content="ko_KR"/>
+          <meta property="og:site_name" content="Lean 함수형 프로그래밍"/>
+        }
+        metadata := metadata ++ tags.render
+      let attrTitle := title.replace "\"" "&quot;"
+      metadata := metadata ++ s!"<meta property=\"og:title\" content=\"{attrTitle}\">"
+    -- Keep the encoding declaration inside the first 1024 bytes, before inline scripts.
+    let charset := "<meta charset=\"utf-8\"/>"
+    let before := (before.replace charset "").replace "<html><head>"
+      ("<html lang=\"ko\"><head>" ++ charset ++ redirect ++ metadata)
+    let tracking := if sitemapUrls.isEmpty then "" else analytics.render
+    IO.FS.writeFile page (before ++ "<title>" ++ title ++ "</title>" ++ afterTitle ++ tracking ++ "</head>" ++ body)
   for entry in ← dir.readDir do
     if ← entry.path.isDir then
       let childPath := path ++ entry.fileName ++ "/"
       let childUrl := url ++ VersoServe.percentEncode entry.fileName ++ "/"
-      sitemapUrls := (← addPageMetadata entry.path childPath childUrl) ++ sitemapUrls
+      sitemapUrls := (← addPageMetadata descriptions entry.path childPath childUrl childParent) ++ sitemapUrls
   return sitemapUrls
 
 open Verso.Genre.Manual in
@@ -109,7 +142,8 @@ private def publishMetadata : ExtraStep := fun mode config _ _ =>
   match mode with
   | .multi => do
     let output := config.destination / "html-multi"
-    let urls ← addPageMetadata output "" siteUrl
+    let descriptions ← IO.ofExcept (Lean.Json.parse (include_str "descriptions.json"))
+    let urls ← addPageMetadata descriptions output "" siteUrl ""
     let entries := urls.mergeSort (· ≤ ·) |>.map fun url => s!"  <url><loc>{url}</loc></url>"
     IO.FS.writeFile (output / "sitemap.xml") <|
       "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" ++

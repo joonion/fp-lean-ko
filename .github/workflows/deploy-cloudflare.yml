@@ -84,6 +84,9 @@ jobs:
             --depth 2 \
             --without-html-single
 
+      - name: Verify Korean publication metadata
+        run: python3 book/verify_publication.py
+
       - name: Save examples cache
         if: github.ref == 'refs/heads/korean' && steps.cache-examples.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6.1.0
